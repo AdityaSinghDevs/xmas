@@ -33,7 +33,7 @@ export function foil(g, x0, y0, x1, y1) { const q = g.createLinearGradient(x0, y
 export let artVersion = 0
 const imgs = {}
 export function art(name) {
-  if (!imgs[name]) { const i = imgs[name] = new Image(); i.onload = () => { i.ok = true; artVersion++ }; i.src = name.includes('/') ? name : `art/${name}.png` }
+  if (!imgs[name]) { const i = imgs[name] = new Image(); i.onload = () => { i.ok = true; artVersion++ }; i.src = name.includes('/') ? name : `art/${name}.webp` }
   return imgs[name].ok ? imgs[name] : null
 }
 export function cover(g, img, x, y, w, h) { const k = Math.max(w / img.width, h / img.height); g.drawImage(img, (img.width - w / k) / 2, (img.height - h / k) / 2, w / k, h / k, x, y, w, h) }

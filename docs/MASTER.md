@@ -52,3 +52,4 @@ Tree page (src/pages/tree.js) done: 2D toy-factory drag and drop + wax stamp. Sa
 Decision: NO 3D tree before the finale. Finale builds it in 3D from this config. Dolls, robin, pinch and spiral dropped for time. Next: short leap + finale with the song.
 r2: page order cover > gazette > tree > window > doors > ticket. Lights (0-3) and snow saved in 'tree' config; finale must use them. Optional art: delivery_truck, fir_branch_snow, topper.
 P2A done: dolls (src/pages/dolls.js, saved in localStorage 'outfits'; reuse with stand()/doll() on the ride), robin (src/pages/robin.js: peeks on gazette/window/doors, steals ticket). Art re-cut: tools/cut_wardrobe.py. Still missing: leap, ride, shops, finale.
+r3: art converted to WebP (public + dist + tools). art_raw kept out of the code zip; get it from xmas_v5.zip only if re-cutting. gazette_pic never existed (fallback; harmless 404). Next: short leap + finale.

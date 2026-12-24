@@ -11,7 +11,7 @@ for f in sorted((R / 'art_raw').glob('*')):
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
     key = np.minimum(r, b) - g                      # how "magenta" each pixel is
     if not (key[0].mean() > 80):                    # not a cutout (backgrounds, handwriting)
-        im.convert('RGB').save(OUT / (f.stem + '.png')); continue
+        im.convert('RGB').save(OUT / (f.stem + '.webp'), quality=85); continue
     a[..., 3] *= np.clip((110 - key) / 60, 0, 1)
     spill = np.clip(key, 0, None) * (key > 0)
     a[..., 0] -= spill; a[..., 2] -= spill
@@ -22,8 +22,8 @@ for f in sorted((R / 'art_raw').glob('*')):
     if f.stem.startswith('sheet_'):
         for k, i in enumerate(big, 1):
             p = a[boxes[i]].copy(); p[..., 3] *= (lab[boxes[i]] == i + 1)
-            Image.fromarray(p).save(OUT / f'{f.stem[6:]}_{k}.png')
+            Image.fromarray(p).save(OUT / f'{f.stem[6:]}_{k}.webp', quality=85)
         print(f.name, '->', len(big), 'pieces')
     else:
         a[..., 3] *= np.isin(lab, [i + 1 for i in big])
-        p = Image.fromarray(a); p.crop(p.getbbox()).save(OUT / (f.stem + '.png')); print(f.name, 'ok')
+        p = Image.fromarray(a); p.crop(p.getbbox()).save(OUT / (f.stem + '.webp'), quality=85); print(f.name, 'ok')

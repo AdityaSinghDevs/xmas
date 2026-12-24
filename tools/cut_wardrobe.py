@@ -16,7 +16,7 @@ def cut(src, name, box=None):
     a[...,3] *= ndimage.binary_dilation(np.isin(lab, np.nonzero(size>size.max()*.3)[0]), iterations=2)
     p = Image.fromarray(a)
     if box: p = p.crop(p.getbbox())   # dolls keep the full frame so poses line up
-    p.save(R/'public/art'/f'w_{name}.png', optimize=True)
+    p.save(R/'public/art'/f'w_{name}.webp', quality=85)
 for f,n in [('doll_her','her'),('him','him'),('smiling_him','him2')]: cut(f+'.png', n)
 for n,b in dict(coatk=(52,68,348,476),coatr=(360,68,657,486),scarf=(678,54,844,272),cap=(912,54,1046,204),skirt=(1088,56,1308,500),sweater=(858,234,1104,474),jeans=(668,288,872,708),top=(868,486,1102,712),boot1=(138,504,274,712),boot2=(428,554,580,712),gold=(1194,536,1292,606),silver=(1138,616,1242,690)).items(): cut('her_sheet.png','h_'+n,b)
 M = dict(coat=(30,180,245,500),jacket=(252,180,458,422),scarf=(464,184,594,364),cap=(618,166,720,264),jeansk=(596,286,748,590),jeansb=(750,286,900,590),red=(903,190,1108,420),blue=(1110,190,1318,420),boots=(928,472,1084,590),sneak=(1136,500,1288,592))
