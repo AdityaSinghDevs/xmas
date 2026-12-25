@@ -1,6 +1,6 @@
 // paper, ink, art loading, sound
 export const W = 1024, H = 1536
-export const F = { mast: '"UnifrakturMaguntia"', body: '"IM Fell English"', hand: '"Pinyon Script"', head: 'Anton' }
+export const F = { mast: '"Germania One"', body: '"IM Fell English"', hand: '"Pinyon Script"', head: 'Anton' }
 export const INK = '#231a1b', PARCH = '#e6d9b8', RED = '#9c2020'
 export const rng = (s = 1) => () => (s = (s * 16807) % 2147483647) / 2147483647
 export const canvas = (w = W, h = H) => Object.assign(document.createElement('canvas'), { width: w, height: h })
@@ -52,6 +52,7 @@ export function sprig(seed = 5) {
 }
 
 let ac
+export const actx = () => ac
 export function wake() { try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch {} ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume() }
 function noise(secs, freq, vol, q = .7) {
   if (!ac) return
@@ -63,6 +64,10 @@ function tone(n, at = 0, len = .9, vol = .07) { if (!ac) return; const t = ac.cu
 let box
 export const sfx = {
   rustle: () => noise(.55, 2400, .25), wipe: () => noise(.12, 3800, .06), crack: () => { noise(.09, 1400, .9, 2); noise(.25, 500, .4) },
+  whistle() { if (!ac) return; const t = ac.currentTime; for (const f of [587, 740, 880]) { const o = ac.createOscillator(), v = ac.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(f * .94, t); o.frequency.linearRampToValueAtTime(f, t + .2); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(.09, t + .12); v.gain.setValueAtTime(.09, t + .9); v.gain.exponentialRampToValueAtTime(.001, t + 1.5); o.connect(v).connect(ac.destination); o.start(t); o.stop(t + 1.6) } noise(1.2, 3200, .12) },
+  jingle: i => { noise(.07, 7500, .05, 3); if (!(i % 2)) tone([4, 7, 12, 7, 9, 7, 4, 2][(i / 2) % 8], 0, .7, .035) },
+  chuff: v => noise(.16, 420, v, .9),
+  hush() { clearInterval(box); box = null },
   chime: () => [0, 4, 7, 12].forEach((n, i) => tone(n, i * .07)),
   music() { // "Jingle Bells" (public domain) as a quiet music box
     const n = [4, 4, 4, null, 4, 4, 4, null, 4, 7, 0, 2, 4, null, null, null, 5, 5, 5, 5, 5, 4, 4, 4, 4, 2, 2, 4, 2, null, 7, null]; let i = 0
@@ -70,3 +75,20 @@ export const sfx = {
   },
 }
 export const buzz = p => navigator.vibrate?.(p)
+// real blur done once on pixels (ctx.filter is missing on iPhone): three box passes, premultiplied
+export function blur(c, r = 3) {
+  const g = c.getContext('2d'), { width: w, height: h } = c, img = g.getImageData(0, 0, w, h), d = img.data
+  let a = Float32Array.from(d), b = new Float32Array(d.length)
+  for (let i = 0; i < a.length; i += 4) for (let k = 0; k < 3; k++) a[i + k] *= a[i + 3] / 255
+  const pass = (n, len, step, line) => {
+    for (let j = 0; j < n; j++) for (let k = 0; k < 4; k++) {
+      const o = j * line + k; let sum = 0
+      for (let i = -r; i <= r; i++) sum += a[o + Math.max(0, Math.min(len - 1, i)) * step]
+      for (let i = 0; i < len; i++) { b[o + i * step] = sum / (2 * r + 1); sum += a[o + Math.min(len - 1, i + r + 1) * step] - a[o + Math.max(0, i - r) * step] }
+    }
+    ;[a, b] = [b, a]
+  }
+  for (let i = 0; i < 3; i++) { pass(h, w, 4, w * 4); pass(w, h, w * 4, 4) }
+  for (let i = 0; i < d.length; i += 4) { for (let k = 0; k < 3; k++) d[i + k] = a[i + 3] ? a[i + k] * 255 / a[i + 3] : 0; d[i + 3] = a[i + 3] }
+  g.putImageData(img, 0, 0); return c
+}

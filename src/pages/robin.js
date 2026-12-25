@@ -38,7 +38,7 @@ const PERCH = [[760, 330], [230, 1260], [790, 1100], [300, 420]]
 // steals the ticket, gets away three times, gives up on the fourth tap
 export function thief(page, current) {
   let start = 0, hop = 0, caught = 0, from = [1150, 500], f = -1
-  const draw = page.draw.bind(page)
+  const draw = page.draw.bind(page), down = page.down.bind(page), tick = page.tick?.bind(page)
   const state = () => {
     const t = Math.floor(now() * 12) / 12, age = t - start
     const to = hop === 0 && age < 2.6 ? [512, 640] : PERCH[Math.min(3, hop)], since = hop === 0 && age >= 2.6 ? age - 2.6 : hop === 0 ? age - 1.4 : age
@@ -46,12 +46,15 @@ export function thief(page, current) {
     const a = hop === 0 && age >= 2.6 ? [512, 640] : from
     return { t, age, p, x: a[0] + (to[0] - a[0]) * e, y: a[1] + (to[1] - a[1]) * e - Math.sin(p * Math.PI) * 220, dir: to[0] < a[0] ? -1 : 1 }
   }
+  const own = Object.getOwnPropertyDescriptor(page, 'cue')?.get
+  Object.defineProperty(page, 'cue', { get: () => start && !caught && (hop > 0 || now() - start > 2.6) ? C.taunt[Math.min(hop, C.taunt.length - 1)] : own?.call(page) })
   Object.defineProperty(page, 'done', { get: () => !!caught })
   page.tick = () => {
+    tick?.()
     if (!current()) { if (start && !caught) { start = hop = 0; page.dirty = true } return }
     start ||= now(); const n = Math.floor(now() * 12)
     if (n !== f && !(caught && now() - caught > 1.5)) { f = n; page.dirty = true }
-    if (!caught && hop && now() - start > 14) { caught = now(); sfx.chime() } // she waited: it gives the ticket back
+    if (!caught && start && now() - start > (hop ? 14 : 20)) { caught = now(); sfx.chime() } // she waited: it gives the ticket back
   }
   page.draw = g => {
     const s = start ? state() : null, stolen = s && !caught && (hop > 0 || s.age > 2.6)
@@ -60,16 +63,16 @@ export function thief(page, current) {
     if (caught) {
       const q = Math.min(1, (s.t - caught) / .7)
       bird(g, 790, 410 - (1 - q) * 120, 210, q < 1 ? (Math.floor(s.t * 12) % 2 ? 'up' : 'down') : 'sit', -1)
-      return text(g, C.caught, 512, 320, `82px ${F.hand}`, '#9c2020', 'center', 620)
+      return s.t - caught < 3 && text(g, C.caught, 512, 320, `82px ${F.hand}`, '#9c2020', 'center', 620)
     }
     if (hop === 0 && s.age < 1.4) return
     if (stolen) { g.save(); g.translate(s.x + 40 * s.dir, s.y + 100); g.rotate(Math.sin(s.t * 9) * .14); g.scale(.26, .26); page.ticket(g); g.restore() }
     const flying = s.p < 1
     bird(g, s.x, s.y, 260, flying ? (Math.floor(s.t * 12) % 2 ? 'up' : 'down') : 'sit', s.dir)
-    if (stolen && !flying) text(g, C.taunt[Math.min(hop, C.taunt.length - 1)], 512, 320, `italic 46px ${F.body}`)
   }
   page.down = (x, y) => {
-    if (!start || caught) return false
+    if (caught) return down(x, y)
+    if (!start) return false
     const s = state()
     if ((hop === 0 && s.age < 2.6) || Math.hypot(x - s.x, y - s.y) > 170) return false
     if (hop >= 3) { caught = now(); sfx.crack(); sfx.chime(); buzz([30, 40, 60]) }

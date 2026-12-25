@@ -1,20 +1,23 @@
 import * as THREE from 'three'
 import '@fontsource/im-fell-english/400.css'
 import '@fontsource/im-fell-english/400-italic.css'
-import '@fontsource/unifrakturmaguntia'
+import '@fontsource/germania-one'
 import '@fontsource/pinyon-script'
 import '@fontsource/anton'
-import { BACKS, WINDOW } from './content'
-import { F, INK, canvas, paper, text, wrap, sprig, grain, rng, sfx, wake, artVersion } from './kit'
+import { BACKS, FLOW } from './content'
+import { F, INK, canvas, paper, text, wrap, RED, sprig, grain, rng, sfx, wake, artVersion } from './kit'
 import { Book } from './book'
 import cover from './pages/cover'
 import gazette from './pages/gazette'
 import windowPage from './pages/window'
 import doors from './pages/doors'
+import wish from './pages/wish'
+import cocoa from './pages/cocoa'
 import ticket from './pages/ticket'
 import tree from './pages/tree'
 import dolls from './pages/dolls'
 import { peek, thief } from './pages/robin'
+import { cueSlip } from './slip'
 
 await Promise.all([`40px ${F.mast}`, `40px ${F.hand}`, `40px ${F.head}`, `40px ${F.body}`, `italic 40px ${F.body}`].map(f => document.fonts.load(f, 'AlicéQ’·')))
 
@@ -51,14 +54,44 @@ for (const [x, y, rot, s, seed] of [[2.2, 1.45, 2.4, 1.3, 3], [2.15, -1.55, .5, 
 
 let book
 const treePage = tree(), win = windowPage(treePage)
-win.recall = () => { turn(-1); treePage.recall() }
 const on = i => () => !!book && book.i === i && !book.turning
-const pages = [cover(() => turn(1)), peek(gazette(), on(1), [950, 560, 1]), treePage, peek(win, on(3), [90, 1180, -1]), peek(doors(), on(4), [945, 300, 1]), dolls(), thief(ticket(), on(6))]
+const pages = [cover(() => turn(1)), peek(gazette(), on(1), [965, 1180, 1]), treePage, wish(), peek(win, on(4), [90, 1180, -1]), peek(doors(), on(5), [945, 300, 1]), dolls(), cocoa(), thief(ticket(), on(8))]
+// tonight's errands, one per page from the tree to the cocoa. A page holds until its errand is done, but never traps her
+const tasks = [() => treePage.sent, () => pages[3].done, () => pages[4].done, () => pages[5].done, () => pages[6].done, () => pages[7].done]
+let waited = 0
+pages.forEach((p, i) => {
+  if (i < 1 || i > 7) return
+  const task = i === 1 ? () => p.done : tasks[i - 2], draw = p.draw.bind(p)
+  Object.defineProperty(p, 'locked', { get: () => !task() && waited < 75, configurable: true })
+  p.draw = g => {
+    draw(g)
+    if (i < 2) return
+    g.save(); g.shadowColor = '#0007'; g.shadowBlur = 10; g.shadowOffsetY = 4; g.fillStyle = '#efe3c6'; g.fillRect(14, 0, 996, 38); g.restore()
+    FLOW.errands.forEach((s, k) => {
+      const x = 97 + k * 166, ok = tasks[k]()
+      text(g, (ok ? '✓ ' : '') + s, x, 27, `${k === i - 2 ? '' : 'italic '}27px ${F.body}`, ok ? RED : k === i - 2 ? INK : '#231a1b80', 'center', 160)
+      if (k === i - 2) { g.fillStyle = RED; g.fillRect(x - 46, 34, 92, 3) }
+    })
+  }
+})
+// what to do now, shown on the slip above the book. Pages 3-7 hand over to the next one once done
+const slip = cueSlip(scene)
+const cueOf = i => i > 2 && i < 8 && tasks[i - 2]() ? [FLOW.next[i - 3]] : [].concat(pages[i].cue || '')
+let ride = null
+const station = pages.at(-1)
+// the leap: dive into the last page, then the town stands up
+station.depart = async () => {
+  const { startRide } = await import('./ride/ride')
+  ride = await startRide(renderer)
+}
 const backs = pages.map((_, i) => { const c = canvas(), g = c.getContext('2d'); paper(g, i ? '#d9caa4' : '#6d2b2b'); if (BACKS[i]) wrap(g, BACKS[i], 512, 760, 760, 108, `96px ${F.hand}`, INK); return tex(c) })
 const fronts = pages.map(p => { p.canvas = canvas(); p.ctx = p.canvas.getContext('2d'); return tex(p.canvas) })
 book = new Book(scene, pages.map((p, i) => ({ front: fronts[i], back: backs[i], stiff: p.stiff })))
 book.i = Math.min(pages.length - 1, +new URLSearchParams(location.search).get('page') || 0)
 if (book.i) pages[0].locked = false
+let on_ = -1, state = ''
+const Q = new URLSearchParams(location.search)
+if (Q.has('ride') || Q.has('finale') || Q.has('tour')) setTimeout(() => station.depart(), 100) // dev: ?tour  ?ride=0.5  ?finale=seconds-after-peak
 
 function turn(dir) {
   if (book.turning) return
@@ -72,11 +105,10 @@ function at(e) { ray.setFromCamera(ndc.set(e.clientX / innerWidth * 2 - 1, 1 - e
 let drag = null, idle = 0
 const el = renderer.domElement
 el.onpointerdown = e => {
-  wake(); idle = 0
+  wake(); idle = 0; spread = 0
   if (book.turning) return
   el.setPointerCapture(e.pointerId)
   const p = pages[book.i], [x, y] = at(e), on = x > 0 && x < 1024 && y > 0 && y < 1536
-  if (p === win && camera.aspect >= .95 && treePage.sent && x < 0 && y > 1150 && y < 1400) return win.recall()
   if (on && p.down(x, y)) { drag = { page: p }; return }
   drag = { x: e.clientX, t: performance.now(), grab: y < 768 ? 1 : -1, px: x }
 }
@@ -103,24 +135,29 @@ addEventListener('keydown', e => { if (e.key === 'ArrowRight' && !pages[book.i].
 
 let mx = 0, my = 0
 addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5 } })
-const cam = { x: 1, d: 8 }
+// phone: a turned page first shows the whole spread, then the camera leans into the live page
+const cam = { x: 1, d: 8 }, LOOK = .3
+let spread = 0
 function fit(dt) {
   const open = book.i > 0 || (book.turning?.p > .3), tall = camera.aspect < .95, t = Math.tan(camera.fov * Math.PI / 360)
-  const x = tall || !open ? 1 : 0, hw = tall || !open ? 1.045 : 2.15, d = Math.max(1.66 / t, hw / (t * camera.aspect))
-  const k = dt ? 1 - Math.exp(-dt * 2.6) : 1; cam.x += (x - cam.x) * k; cam.d += (d - cam.d) * k
+  const wide = tall && open && (spread > 0 || !!book.turning)
+  const x = !open ? 1 : !tall ? 0 : wide ? 0 : .87, hw = !open ? 1.045 : !tall ? 2.15 : wide ? 2.12 : 1.16
+  const d = Math.max(1.88 / t, hw / (t * camera.aspect))
+  const k = dt ? 1 - Math.exp(-dt * 2.8) : 1; cam.x += (x - cam.x) * k; cam.d += (d - cam.d) * k
+  return tall ? cam.d * t * camera.aspect / 1.16 : .85 // slip size: the same on screen at any phone distance
 }
 const resize = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); fit(0) }
 addEventListener('resize', resize); resize()
 
-let last = performance.now(), seen = -1, noted
-function note(show) { // call-back line on the left-hand page (laptop)
-  const c = backs[2].image, g = c.getContext('2d'); paper(g, '#d9caa4'); wrap(g, BACKS[2], 512, 760, 760, 108, `96px ${F.hand}`, INK)
-  if (show) wrap(g, WINDOW.recall, 512, 1250, 700, 60, `italic 48px ${F.body}`, '#9c2020')
-  backs[2].needsUpdate = true
-}
+let last = performance.now(), seen = -1
 renderer.setAnimationLoop(ms => {
+  if (ride) return ride(ms)
   const dt = Math.min((ms - last) / 1000, .05), t = ms / 1000; last = ms; idle += dt
   if (seen !== artVersion) { seen = artVersion; pages.forEach(p => p.dirty = true) }
+  if (on_ !== book.i) { on_ = book.i; waited = 0; spread = on_ ? 1.3 : 0; pages[on_].dirty = true }
+  waited += dt; spread -= dt
+  const now = tasks.map(f => f() ? 1 : 0).join('')
+  if (now !== state) { state = now; pages.forEach(p => p.dirty = true) }
   pages.forEach((p, i) => {
     if (Math.abs(i - book.i) > 1) return
     p.tick?.()
@@ -129,8 +166,8 @@ renderer.setAnimationLoop(ms => {
   const p = pages[book.i], hint = book.i < pages.length - 1 && !p.locked && !drag && idle > (p.done ? 2 : 9) // the corner lifts: "turn me"
   book.update(dt, hint ? .022 + .012 * Math.sin(t * 2.4) : 0)
   candle.intensity = 2.6 + Math.sin(t * 11) * .25 + Math.sin(t * 27) * .15
-  if (noted !== treePage.sent) note(noted = treePage.sent)
-  fit(dt)
-  camera.position.set(cam.x + mx * .25 + Math.sin(t * .27) * .015, -cam.d * .13 - my * .25, cam.d); camera.lookAt(cam.x, 0, 0)
+  const size = fit(dt)
+  slip(t, book.turning ? [] : cueOf(book.i), cam.x, Math.min(size, 1.85))
+  camera.position.set(cam.x + mx * .25 + Math.sin(t * .27) * .015, LOOK - cam.d * .13 - my * .25, cam.d); camera.lookAt(cam.x, LOOK, 0)
   renderer.render(scene, camera)
 })

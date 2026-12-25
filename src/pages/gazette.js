@@ -1,4 +1,4 @@
-import { GAZETTE as C } from '../content'
+import { GAZETTE as C, NAME } from '../content'
 import { W, F, INK, RED, paper, text, wrap, rng, art, cover, canvas, sfx, buzz } from '../kit'
 // drawn like a wood engraving: everything is ink strokes
 function engraving(w, h) {
@@ -19,42 +19,40 @@ function engraving(w, h) {
   return c
 }
 export default function gazette() {
-  const lit = [0, 0, 0, 0], box = i => [66 + (i % 2) * 456, 946 + Math.floor(i / 2) * 256, 436, 244]
-  let eng
+  let eng, signed = 0
   const edition = () => { const h = new Date().getHours(); return h < 5 || h >= 21 ? 'Midnight' : h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : 'Evening' }
   return {
     dirty: true,
-    tick() { if (lit.some(t => t && performance.now() - t < 1500)) this.dirty = true },
-    get done() { return lit.some(Boolean) },
+    tick() { if (signed && performance.now() - signed < 1500) this.dirty = true },
+    get done() { return !!signed },
+    get cue() { return signed ? C.after : C.sign },
     draw(g) {
       paper(g)
       const rule = (y, h = 2) => { g.fillStyle = INK; g.fillRect(60, y, W - 120, h) }
       rule(52, 6); rule(64)
-      text(g, C.masthead, W / 2, 178, `112px ${F.mast}`, INK, 'center', W - 130)
-      rule(212); text(g, `Christmas Eve, 2026   ·   ${edition()} Edition   ·   Price: one smile`, W / 2, 256, `italic 33px ${F.body}`); rule(278); rule(286, 6)
-      text(g, C.headline[0], W / 2, 390, `86px ${F.head}`, RED, 'center', W - 130); text(g, C.headline[1], W / 2, 488, `92px ${F.head}`, INK, 'center', W - 130)
-      text(g, C.sub, W / 2, 542, `italic 39px ${F.body}`)
+      text(g, C.masthead, W / 2, 172, `112px ${F.mast}`, INK, 'center', W - 130)
+      rule(206); text(g, `Christmas Eve, 2026   ·   ${edition()} Edition   ·   Price: one smile`, W / 2, 248, `italic 33px ${F.body}`); rule(270); rule(278, 6)
+      text(g, C.headline[0], W / 2, 384, `104px ${F.head}`, RED, 'center', W - 130); text(g, C.headline[1], W / 2, 462, `64px ${F.head}`, INK, 'center', W - 130)
+      text(g, C.sub, W / 2, 516, `italic 40px ${F.body}`)
       const img = art('gazette_pic'); g.lineWidth = 3; g.strokeStyle = INK
-      if (img) cover(g, img, 66, 574, 606, 346); else g.drawImage(eng ||= engraving(606, 346), 66, 574)
-      g.strokeRect(66, 574, 606, 346); g.strokeRect(692, 574, 266, 346)
-      C.weather.forEach((s, i) => text(g, s, 825, [624, 682, 722, 786, 826, 894][i], i === 0 ? `36px ${F.head}` : i === 5 ? `74px ${F.head}` : `italic 33px ${F.body}`, i === 5 ? RED : INK, 'center', 244))
-      C.ads.forEach(([head, body, note], i) => {
-        const [x, y, w, h] = box(i), cx = x + w / 2
-        g.lineWidth = 2; g.strokeStyle = INK; g.strokeRect(x, y, w, h); g.strokeRect(x + 6, y + 6, w - 12, h - 12)
-        text(g, head, cx, y + 54, `38px ${F.head}`); wrap(g, body, cx, y + 98, w - 50, 37, `33px ${F.body}`)
-        if (!lit[i]) return
-        const p = Math.min(1, (performance.now() - lit[i]) / 800)
-        g.strokeStyle = 'rgba(160,28,28,.85)'; g.lineWidth = 5; g.beginPath()
-        for (let a = 0; a <= p * 8.2; a += .12) g.lineTo(cx + Math.cos(a - 2.4) * (w * .34 + a * 2.5), y + 40 + Math.sin(a - 2.4) * (34 + a * 1.6) + Math.sin(a * 5) * 2)
-        g.stroke()
-        g.save(); g.globalAlpha = Math.max(0, Math.min(1, (performance.now() - lit[i] - 600) / 700)); g.translate(cx, y + h - 24); g.rotate(-.035); text(g, note, 0, 0, `58px ${F.hand}`, RED, 'center', w - 20); g.restore()
-      })
-      text(g, C.prompt, W / 2, 1494, `italic 34px ${F.body}`, '#231a1bb0')
+      if (img) cover(g, img, 66, 542, 606, 270); else g.drawImage(eng ||= engraving(606, 270), 66, 542)
+      g.strokeRect(66, 542, 606, 270); g.strokeRect(692, 542, 266, 270)
+      C.weather.forEach((s, i) => text(g, s, 825, [588, 634, 668, 716, 750, 798][i], i === 0 ? `34px ${F.head}` : i === 5 ? `52px ${F.head}` : `italic 31px ${F.body}`, i === 5 ? RED : INK, 'center', 244))
+      wrap(g, C.story, W / 2, 866, 880, 44, `36px ${F.body}`)
+      g.lineWidth = 4; g.strokeRect(60, 948, 904, 500); g.lineWidth = 1.5; g.strokeRect(70, 958, 884, 480)
+      text(g, C.wanted, W / 2, 1036, `68px ${F.head}`, RED)
+      C.errands.forEach((s, i) => text(g, s, 150, 1100 + i * 52, `38px ${F.body}`, INK, 'left', 760))
+      g.setLineDash([10, 8]); g.lineWidth = 3; g.strokeRect(150, 1300, 724, 112); g.setLineDash([])
+      if (!signed) text(g, '✒', W / 2, 1376, `60px ${F.body}`, RED)
+      else {
+        const p = Math.min(1, (performance.now() - signed) / 800)
+        g.save(); g.beginPath(); g.rect(150, 1300, 80 + 460 * p, 112); g.clip(); text(g, NAME, 360, 1388, `100px ${F.hand}`, '#1c3f8c'); g.restore()
+        if (p === 1) { g.save(); g.translate(690, 1350); g.rotate(-.14); g.strokeStyle = RED; g.lineWidth = 6; g.strokeRect(-150, -42, 300, 84); text(g, C.signed, 0, 20, `56px ${F.head}`, RED); g.restore() }
+      }
     },
     down(x, y) {
-      const i = [0, 1, 2, 3].find(i => { const [a, b, w, h] = box(i); return x > a && x < a + w && y > b && y < b + h })
-      if (i === undefined || lit[i]) return false
-      lit[i] = performance.now(); this.dirty = true; sfx.wipe(); sfx.chime(); buzz(14); return true
+      if (signed || y < 1230 || y > 1440) return false
+      signed = performance.now(); this.dirty = true; sfx.wipe(); setTimeout(() => { sfx.crack(); buzz([20, 30, 40]) }, 800); return true
     },
   }
 }

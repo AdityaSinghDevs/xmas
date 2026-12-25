@@ -1,3 +1,5 @@
+> New chat: read docs/HANDOFF.md first. It overrides this file.
+
 # Art to generate (any image generator). Save into art_raw/ with these exact names.
 Append this STYLE to every cutout prompt:
 "Victorian 1890s chromolithograph die-cut paper scrap, fine print grain, hand-tinted, thick white die-cut paper border, even lighting, no text, no shadow, on a flat pure magenta #FF00FF background"

@@ -6,7 +6,7 @@ const onTree = (x, y) => y > 230 && y < 1085 && Math.abs(x - 512) < half(Math.ma
 const toXY = o => [512 + o.u * half(1060 - o.v * 810), 1060 - o.v * 810]
 
 export default function tree() {
-  let items = [], sent = 0, held = null, jolt = 0, skip = 0, lamps = 0, snow = 0, hue = 0, back = 0, hit = [0, 0, -9]
+  let slapped = 0, items = [], sent = 0, held = null, jolt = 0, skip = 0, lamps = 0, snow = 0, hue = 0, back = 0, hit = [0, 0, -9]
   const sprites = {}
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { items = s.items; sent = s.sent ? 1 : 0; lamps = s.lamps || 0; snow = s.snow || 0; hue = s.hue || 0 } } catch {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ v: 1, items: items.map(({ k, u, v }) => ({ k, u, v })), sent: !!sent, lamps, snow, hue })) } catch {} }
@@ -70,6 +70,25 @@ export default function tree() {
   }
   const ride = () => !sent ? 0 : back ? Math.max(0, 4.5 - (now() - back)) : now() - sent, gone = () => sent && !back && ride() > 4.5
   const ease = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v) }
+  // the delivery note is slapped onto the wall: falls in fast, lands with a thud, then gets taped
+  function slip(g, age) {
+    const fall = Math.min(1, age / .24), hit = Math.max(0, age - .24)
+    if (fall === 1 && !slapped) { slapped = 1; if (hit < .5) { sfx.crack(); buzz([45, 30, 20]) } }
+    const s = fall < 1 ? 2.1 - 1.1 * fall ** 3 : 1 - .09 * Math.exp(-hit * 11) * Math.cos(hit * 30), lift = 1 - fall ** 3
+    if (fall === 1 && hit < .45) { g.fillStyle = `rgba(240,225,190,${.8 * (1 - hit / .45)})`; for (let i = 0; i < 30; i++) { const a = i * .21 * 6.283 / 1.3, d = 1 + hit * (1 + (i % 4) * .3); g.beginPath(); g.arc(512 + Math.cos(a) * 340 * d, 700 + Math.sin(a) * 150 * d, 3 + i % 5, 0, 6.3); g.fill() } }
+    g.save(); g.translate(512, 700 - lift * 240); g.rotate(-.04 - lift * .3); g.scale(s, s); g.globalAlpha = Math.min(1, fall * 3)
+    g.shadowColor = '#000b'; g.shadowBlur = 16 + 50 * lift; g.shadowOffsetY = 10 + 110 * lift; g.fillStyle = '#eaddb9'; g.beginPath()
+    for (let x = -330; x <= 330; x += 30) g.lineTo(x, -132 + Math.sin(x * 1.7) * 5)
+    for (let x = 330; x >= -330; x -= 30) g.lineTo(x, 132 + Math.sin(x * 2.3) * 5)
+    g.fill(); g.shadowColor = '#0000'; g.strokeStyle = '#231a1b55'; g.lineWidth = 3; g.strokeRect(-305, -108, 610, 216)
+    text(g, C.gone, 0, -14, `76px ${F.mast}`)
+    g.globalAlpha = Math.max(0, Math.min(1, (age - .9) * 2.5)); g.globalAlpha = 1
+    for (const [x, at, r] of [[-305, .42, -.7], [305, .58, .7]]) { // two strips of gold tape
+      const q = Math.min(1, (age - at) / .12); if (q <= 0) continue
+      g.save(); g.translate(x, -118); g.rotate(r); g.scale(1.5 - .5 * q, 1.5 - .5 * q); g.fillStyle = '#d8b86ac8'; g.fillRect(-72, -21, 144, 42); g.fillStyle = '#fff4'; g.fillRect(-72, -21, 144, 11); g.restore()
+    }
+    g.restore()
+  }
   function button(g, x, y, w, label, on) {
     g.save(); g.shadowColor = '#000a'; g.shadowBlur = 14; g.shadowOffsetY = 7; g.fillStyle = on ? '#b8924a' : '#e6d9b8'; g.fillRect(x - w / 2, y - 34, w, 68); g.restore()
     text(g, label, x, y + 13, `36px ${F.head}`, '#231a1b', 'center', w - 20)
@@ -87,7 +106,7 @@ export default function tree() {
     }
     g.restore()
   }
-  const N = 12, GAP = 165, SX = 270, SY = 340
+  const BELT = [STAR, 0, 1, 2, 3, 4, 5, STAR, 6, 7, 8, 9, 10, 11], N = BELT.length, GAP = 165 // two stars so one is nearly always in sight
   const starFree = () => !items.some(o => o.k === STAR) && held?.k !== STAR
   const belt = (i, t) => ((i * GAP - t * 55) % (N * GAP) + N * GAP) % (N * GAP) - GAP
   const gear = (g, x, y, R, a) => {
@@ -107,6 +126,7 @@ export default function tree() {
       g.restore(); truck(g, 512, t)
     },
     get done() { return !!gone() },
+    get cue() { return gone() ? C.turn : sent ? '' : [items.length ? (items.length < 5 ? C.more : C.ready) : C.prompt, C.hint] },
     tick() { if (++skip % 2 === 0) this.dirty = true },
     draw(g) {
       if (back && !ride()) { back = 0; sent = 0; save(); sfx.chime() }
@@ -117,7 +137,7 @@ export default function tree() {
         const ex = x - Math.sin(a) * len, ey = Math.cos(a) * len
         g.strokeStyle = '#e8d3a255'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, 0); g.lineTo(ex, ey); g.stroke(); g.globalAlpha = .7; piece(g, (i * 5) % 12, ex, ey + 38, 86, a); g.globalAlpha = 1
       }
-      text(g, C.title, 512, 112, `92px ${F.mast}`, '#f1e3bd'); text(g, gone() ? '' : items.length ? (items.length < 5 ? C.more : C.ready) : C.prompt, 512, 176, `italic 40px ${F.body}`, '#e2c98f')
+      text(g, C.title, 512, 126, `90px ${F.mast}`, '#f1e3bd')
       const a = ride(), load = ease((a - 1.4) / .8), away = ease((a - 2.4) / 2) * 1300
       g.save(); g.translate(512 - 176 * load + away, 1100 - Math.sin(load * Math.PI) * 130 - 115 * load); g.scale(1 - .45 * load, 1 - .45 * load); g.translate(-512, -1100)
       fir(g, t); lights(g, t)
@@ -128,19 +148,19 @@ export default function tree() {
       g.restore()
       g.fillStyle = '#17100d'; g.fillRect(0, 1262, W, 68); g.fillStyle = '#b8924a'; g.fillRect(0, 1262, W, 6)
       for (let x = 40; x < W; x += 118) gear(g, x, 1298, 30, -t * 2)
-      if (!sent) for (let i = 0; i < N; i++) piece(g, i, belt(i, t), 1205 + Math.sin(t * 6 + i) * 3, 126, Math.sin(t * 3 + i * 1.7) * .07)
-      if (!sent && starFree()) piece(g, STAR, SX, SY + Math.sin(t * 2) * 6, 140, Math.sin(t * 1.5) * .06)
+      if (!sent) BELT.forEach((k, i) => {
+        if (k === STAR && !starFree()) return
+        const x = belt(i, t), y = 1205 + Math.sin(t * 6 + i) * 3
+        if (k === STAR) { const q = g.createRadialGradient(x, y, 8, x, y, 105); q.addColorStop(0, `rgba(255,214,120,${.5 + .2 * Math.sin(t * 4)})`); q.addColorStop(1, '#ffd67800'); g.fillStyle = q; g.fillRect(x - 105, y - 105, 210, 210) }
+        piece(g, k, x, y, k === STAR ? 140 : 126, Math.sin(t * 3 + i * 1.7) * .07)
+      })
       if (a) truck(g, -450 + 962 * ease(a / 1.4) + away, t)
       if (snow) flakes(g, t)
       if (!sent) {
         button(g, 152, 1380, 225, C.lights + (lamps ? ' ' + lamps : ''), lamps); button(g, 392, 1380, 225, C.colour); button(g, 632, 1380, 225, C.snowy, snow); button(g, 872, 1380, 225, C.clear, !snow)
         PAL[hue].forEach((c, i, p) => { g.fillStyle = `rgb(${c})`; g.fillRect(302 + i * 180 / p.length, 1402, 180 / p.length, 8) })
-        text(g, C.hint, 512, 1530, `italic 30px ${F.body}`, '#e2c98f')
       }
-      if (gone()) {
-        g.save(); g.translate(512, 700 + Math.sin(t * 2) * 8); g.rotate(-.03); g.shadowColor = '#000a'; g.shadowBlur = 24; g.shadowOffsetY = 14; g.fillStyle = '#e6d9b8'; g.fillRect(-330, -130, 660, 260); g.shadowColor = '#0000'
-        text(g, C.gone, 0, -20, `76px ${F.mast}`); text(g, C.turn, 0, 70, `italic 48px ${F.body}`, '#9c2020'); g.restore()
-      }
+      if (gone()) slip(g, t - sent - 4.5); else slapped = 0
       if (!sent && items.length >= 5) button(g, 512, 1470, 640, C.stamp, true)
       if (held) piece(g, held.k, held.x, held.y - 40, held.k === STAR ? 180 : 150, Math.sin(t * 9) * .12)
     },
@@ -154,8 +174,7 @@ export default function tree() {
       if (items.length >= 5 && at(512, 1470, 640)) { sent = t; save(); sfx.crack(); sfx.chime(); buzz([30, 40, 60]); return true }
       let k = -1
       for (let i = items.length - 1; i >= 0; i--) { const [a, b] = toXY(items[i]); if (Math.hypot(x - a, y - b) < 70) { k = items.splice(i, 1)[0].k; break } }
-      if (k < 0 && y > 1120 && y < 1290) for (let i = 0; i < N; i++) if (Math.abs(x - belt(i, t)) < GAP / 2) { k = i; break }
-      if (k < 0 && starFree() && Math.hypot(x - SX, y - SY) < 90) k = STAR
+      if (k < 0 && y > 1120 && y < 1290) for (let i = 0; i < N; i++) if (Math.abs(x - belt(i, t)) < GAP / 2 && (BELT[i] !== STAR || starFree())) { k = BELT[i]; break }
       if (k < 0) return false
       held = { k, x, y }; sfx.rustle(); buzz(10); return true
     },

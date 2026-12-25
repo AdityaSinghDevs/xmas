@@ -1,3 +1,5 @@
+> New chat: read docs/HANDOFF.md first. It overrides this file.
+
 # THE DOT ON THE i : master handoff (read this first, only this)
 You are continuing a build. Do ONLY the next unchecked phase. Do not re-plan. Reply briefly.
 
@@ -53,3 +55,13 @@ Decision: NO 3D tree before the finale. Finale builds it in 3D from this config.
 r2: page order cover > gazette > tree > window > doors > ticket. Lights (0-3) and snow saved in 'tree' config; finale must use them. Optional art: delivery_truck, fir_branch_snow, topper.
 P2A done: dolls (src/pages/dolls.js, saved in localStorage 'outfits'; reuse with stand()/doll() on the ride), robin (src/pages/robin.js: peeks on gazette/window/doors, steals ticket). Art re-cut: tools/cut_wardrobe.py. Still missing: leap, ride, shops, finale.
 r3: art converted to WebP (public + dist + tools). art_raw kept out of the code zip; get it from xmas_v5.zip only if re-cutting. gazette_pic never existed (fallback; harmless 404). Next: short leap + finale.
+r4: dolls redone (single cut-out outline, V sticks, name tickets, taped wardrobe). Arms-down only; smile = face swap. dist was spliced, not rebuilt: run npm run build when online.
+r5: dolls shadows baked, 3fps redraw when idle, clothesline wardrobe. Phone performance unverified.
+r6: fit/layer numbers in src/pages/fit.json, preview with python3 tools/fit.py (writes /tmp/h.jpg, m.jpg). Raised-arm art when he smiles. Jeans tapered in cut_wardrobe.py.
+r7: hats removed; separate head/hair/hand pieces cut in cut_wardrobe.py.
+r8: split shoes (fit.json feet), trimmed scarf neckline, raised sleeves fitted by left/top. One zip from now: source + dist (drag dist/ to Netlify).
+r9: paper dolls now wear whole premade outfits (6 hers, 5 his; 0 = pyjamas), picked from a clothes-only line. Art: art_raw/outfits_*.png -> python3 tools/cut_outfits.py. Old layer art, fit.json, fit.py, cut_wardrobe.py removed. localStorage outfits = {her:n, him:n}.
+r10: dolls page has wood background (public/art/wood.webp), no name tickets, dolls lean along V sticks; star rides the belt; "Off it goes" slaps on; window lorry is a blurred sprite (kit.blur) behind the text, half below the sill.
+r11: batch A art in (art_raw + public/art; snow = snow2). Street look test: ride.html + src/ride/{street,preview}.js (npx vite, open /ride.html). Awaiting his approval of the screenshot; then leap, ride (rail from handwriting), finale; shops plug in later. No dist until asked.
+r12: leap, ride, 3 doorstep stops, finale BUILT (src/ride/: world, ride, path = his handwriting, shops = plug interiors via `interior`). Words in content.js RIDE/FINALE (last lines are placeholders). Dev: ?page=6, ?ride=0..1, ?finale=seconds, add &fast for slow headless. Tested headless 390x844 only; not tested: real phone, iPhone audio, frame rate, cue timing by ear, postcard share. Left: shop interiors, his words/photos, device test, dist.
+r13 (Phase A, book): cover = pull ribbon down; font Germania One; pages cover, gazette(sign the job), tree, wish, see-it-off window, match doors (4th door), wrap up, cocoa, ticket (destination secret). Errand strip + handover slips + 75s auto-unlock in main.js. Wish shows in finale; finale tap strikes the match. Tour stays a surprise. Next phase: the tour (his feedback).
