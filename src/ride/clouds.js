@@ -31,7 +31,7 @@ export function clouds(w, scenes, haunts) {
     const s = q.who === 'him' ? haunts[0] : [...scenes.filter(s => s.kind === q.who), ...scenes].find(s => s.d >= from && !used.has(s))
     if (!s) continue
     used.add(s)
-    list.push({ d: s.d, side: s.side * 1.7, lines: q.lines, i: -1 })
+    list.push({ d: s.d, side: s.side * (q.who === 'him' ? 2.6 : 1.7), lines: q.lines, i: -1 })
   }
   let now = null, age = 0, el = null
   if (import.meta.env.DEV) window.__clouds = () => ({ len: w.length, at: list.map(c => [Math.round(c.d), c.lines[0]]) })

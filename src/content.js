@@ -31,7 +31,7 @@ export const DOLLS = { title: 'Wrap Up Warm', prompt: { her: 'you’re going out
 export const ROBIN = { taunt: ['He has your ticket. Tap him.', 'Hey. That’s yours.', 'Quick little thing.', 'One more. You’ve got it.'], caught: 'Got him. Ticket safe.' }
 
 // leap, ride and finale
-export const RIDE = { punch: 'tap your ticket to punch it', whistle: 'now pull the whistle', go: 'Hold on.', lantern: 'someone with a lantern is just ahead', stoke: 'hold to stoke the engine', needle: 'tap to start the music', door: 'tap the door', plug: 'tap to plug in their lights', on: 'tap to ride on', arrive: 'The line ends here.', lamps: 'tap to put out the lamps' }
+export const RIDE = { punch: 'tap your ticket to punch it', whistle: 'now pull the whistle', go: 'Hold on.', lantern: 'someone with a lantern is just ahead', stoke: 'hold to stoke the engine', needle: 'tap to start the music', pause: 'tap to pause at a painting', resume: 'tap to walk on', wipe: 'swipe the snow away', door: 'tap the door', plug: 'tap to plug in their lights', on: 'tap to ride on', arrive: 'The line ends here.', lamps: 'tap to put out the lamps' }
 // the tour runs on the song (seconds into war-is-over.mp3). Loudness is flat from 0:40 to 3:00: set `peak` by ear.
 export const SONG = { depart: 8, peak: 273.3 /* 1:00 into the second play */, bar: 2.461, loopBars: 4 }
 // finale: [seconds after the peak, point on the cue sheet in ride.js]

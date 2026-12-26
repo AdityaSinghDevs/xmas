@@ -67,6 +67,7 @@ export const sfx = {
   whistle() { if (!ac) return; const t = ac.currentTime; for (const f of [587, 740, 880]) { const o = ac.createOscillator(), v = ac.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(f * .94, t); o.frequency.linearRampToValueAtTime(f, t + .2); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(.09, t + .12); v.gain.setValueAtTime(.09, t + .9); v.gain.exponentialRampToValueAtTime(.001, t + 1.5); o.connect(v).connect(ac.destination); o.start(t); o.stop(t + 1.6) } noise(1.2, 3200, .12) },
   jingle: i => { noise(.07, 7500, .05, 3); if (!(i % 2)) tone([4, 7, 12, 7, 9, 7, 4, 2][(i / 2) % 8], 0, .7, .035) },
   chuff: v => noise(.16, 420, v, .9),
+  step: () => { noise(.11, 850, .22, .9); noise(.06, 3400, .06) }, bell: () => { tone(12, 0, 2.6, .09); tone(24, 0, 1.4, .03); tone(31, 0, .8, .012) },
   hush() { clearInterval(box); box = null },
   chime: () => [0, 4, 7, 12].forEach((n, i) => tone(n, i * .07)),
   music() { // "Jingle Bells" (public domain) as a quiet music box

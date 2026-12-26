@@ -1,6 +1,6 @@
 # HANDOFF: read this first (new chat)
 
-**NEXT WORK: docs/TREE_PLAN.md (tree tour rebuild T1-T7, his review 26 Dec; wins for the finale). Start at T1.**
+**TREE_PLAN T1-T6 are built (sections 23-25). Latest work: section 26 onward. Open: T7 real phone.**
 
 **Current work list: docs/FIXES.md (phases A-I). A-H built; next is I, the real phone (sections 14-17).**
 Current build: r18 (25 Dec 2026). **For the tour, museum, tree and finale, docs/TOUR_PLAN.pdf wins over this file.**
@@ -343,3 +343,19 @@ Source zip: alsu-clean-copy (growthTimeline.js, CameraController.jsx, Tour.jsx, 
 - art_raw/sheet_parcels.png -> parcels_1..5; art_raw/snow_drift.png -> lace skirt (two, laid flat). 11 parcels pop in during the build.
 - Checked: stills 390x844 (tree, ending with heart) and 1440x900 (tree). NOT checked: motion, real phone, sound.
 - Left: T7 real phone run; taller trunk and true reflection not done.
+
+## 26. 26 Dec: song, museum pause, snow, lantern man (xmas_v39)
+- Tree scene always starts at song 273.3 (1:00 of play two): a late arrival cross-fades there (song.jump).
+- Museum: hint "tap to pause at a painting"; while held the music circles 2 bars (song.loop), auto walks on after 20 s.
+- Snow: three throws at least 200 units apart, never over a cloud; swipe wipes a splat, else it slides off.
+- Lantern man: about 4 visits instead of about 10, smaller, further from the rail.
+- Checked headless 390x844: loop, late jump, splat still. NOT checked: by ear, real phone, third throw, laptop.
+- Next: the ending (townspeople walk in, close on her doll, his doll walks from the tree, turn/hop/hearts, steps + bell).
+
+## 27. 26 Dec: the reunion (xmas_v40; supersedes section 26's "Next")
+- Cue T in ride.js runFinale: townspeople walk in from both sides (173), her doll alone in the middle with the camera close
+  (171-182), his walks out of the tree in 12 fps steps with footsteps (180-190), one bell, she twirls and hops aside (190-194),
+  paper hearts rise (192-202), turn lines 174-196, FOUND column 198-220, fold 220, envelope 226.
+- Checked: 390x844 stills at T 177-210, 1440x900 at 195.5, one headless play from T 166 to the postcard hint.
+- NOT checked: motion by eye, footsteps/bell by ear, frame rate, real phone, third snowball, swipe with a finger.
+- Next: T7 real-phone run. Still needed from him: LETTER, museum CAPTIONS.

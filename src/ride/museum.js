@@ -78,6 +78,7 @@ export function museum(scene, at, d0, needle) {
   const views = PHOTOS.map((_, i) => spot(i).d - 2.4)
   return {
     d0, end, pos, aim, get k() { return k }, get active() { return state === 'corner' || state === 'play' }, get done() { return state === 'done' },
+    get held() { return state === 'play' && held >= 0 }, get ready() { return state === 'play' && playing > 4 && views.some(v => v > this.dist - .8) },
     enter() { state = 'corner'; t = 0 }, skip() { state = 'done'; scene.remove(root) },
     tap() {
       if (state === 'corner') return drop()
@@ -97,7 +98,7 @@ export function museum(scene, at, d0, needle) {
         crank.rotation.x = Math.min(p, 1.6) * 8; arm.rotation.y = -.7 + Math.min(1, p / 1.4) * .5; disc.rotation.y = -p * 4
       }
       if (state === 'play') {
-        if (held >= 0) { dist += (Math.max(dist, views[held]) - dist) * Math.min(1, dt * 1.5); if ((hold += dt) > 8) held = -1 }
+        if (held >= 0) { dist += (Math.max(dist, views[held]) - dist) * Math.min(1, dt * 1.5); if ((hold += dt) > 20) held = -1 }
         else if (playing > 5) dist += dt * .75 * Math.min(1, (playing - 5) / 2)
         if (dist >= end - 2) state = 'done'
       }
