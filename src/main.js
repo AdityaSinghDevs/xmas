@@ -4,7 +4,7 @@ import '@fontsource/im-fell-english/400-italic.css'
 import '@fontsource/germania-one'
 import '@fontsource/pinyon-script'
 import '@fontsource/anton'
-import { BACKS, FLOW } from './content'
+import { BACKS, FLOW, TAB_TITLE } from './content'
 import { F, INK, canvas, paper, text, wrap, RED, sprig, grain, rng, sfx, wake, artVersion } from './kit'
 import { Book } from './book'
 import cover from './pages/cover'
@@ -19,6 +19,7 @@ import dolls from './pages/dolls'
 import { peek, thief } from './pages/robin'
 import { cueSlip } from './slip'
 
+document.title = TAB_TITLE
 await Promise.all([`40px ${F.mast}`, `40px ${F.hand}`, `40px ${F.head}`, `40px ${F.body}`, `italic 40px ${F.body}`].map(f => document.fonts.load(f, 'AlicéQ’·')))
 
 const renderer = new THREE.WebGLRenderer({ antialias: true })
@@ -91,7 +92,7 @@ book.i = Math.min(pages.length - 1, +new URLSearchParams(location.search).get('p
 if (book.i) pages[0].locked = false
 let on_ = -1, state = ''
 const Q = new URLSearchParams(location.search)
-if (Q.has('ride') || Q.has('finale') || Q.has('tour')) setTimeout(() => station.depart(), 100) // dev: ?tour  ?ride=0.5  ?finale=seconds-after-peak
+if (Q.has('ride') || Q.has('finale') || Q.has('tour') || Q.has('shop')) setTimeout(() => station.depart(), 100) // dev: ?tour  ?ride=0.5  ?finale=seconds-after-peak
 
 function turn(dir) {
   if (book.turning) return

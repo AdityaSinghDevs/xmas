@@ -32,23 +32,23 @@ Done when: needle to departure is one unbroken shot and every photo sits cleanly
 3. A slow, whole-town lighting moment near the end.
 Done when: no high or wide view shows bare ground or flat cards.
 
-## E. Tree  [ ]
+## E. Tree  [x] (built and checked headless; real-phone test pending)
 1. Glitter circles the whole place, gathers into the tree's shape, then the tree grows out of it. Less zoom.
 2. Candles, her chosen ornaments and her fairy lights rebuilt in real 3D (from localStorage.tree).
 3. Tree breaks apart into birds while the camera pulls out and revolves.
 Done when: each ornament is recognisably hers and the burst has no gap or pop.
 
-## F. Finale: her name and us  [ ]
+## F. Finale: her name and us  [x] (built and checked headless; real-phone test pending)
 1. "Alice" reads over the full town, with depth, never flattened.
 2. Ending framed wider; both dolls fully visible; the only place they are together.
 Done when: the name is beautiful on a phone still and nothing is cropped or too close.
 
-## G. Shops  [ ]
+## G. Shops  [x] (built and checked headless; real-phone test pending)
 1. Tap a shop: camera goes through the door into a three.js interior, and back out, no cut.
 2. Each has one romantic, playful thing that answers her taps and moves on if she waits.
 Done when: all three can be entered, played and left. (The Post Office letter needs his words.)
 
-## H. Life  [ ]
+## H. Life  [x] (built and checked headless; real-phone test pending)
 1. Kids, snowmen, elves, skaters visibly moving near the camera (art in public/art: people_, elf_, child_, snowman_, skater_).
 2. 3D Santa, sleigh and reindeer flying in the sky.
 Done when: every stretch of the ride has something alive in view.

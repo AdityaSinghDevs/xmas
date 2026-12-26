@@ -1,24 +1,29 @@
 import { museum } from './museum'
 // chapters: leap -> station (needle) -> ride legs and stops -> end -> finale. The song is the clock for all of it.
+import { finaleFx, pinkHeart, camPath, starfall } from './fx'
 import * as THREE from 'three'
-import { RIDE, FINALE, NAME, SONG, CUES } from '../content'
+import { RIDE, FINALE, NAME, SONG, WISH } from '../content'
 import { song as player } from './song'
 import { F, sfx, buzz, wake, canvas, foil } from '../kit'
 import { world, tex, radial } from './world'
 import { SHOPS } from './shops'
-import { LIGHTS, W2, K, START } from './path'
+import { rooms } from './rooms'
+import { W2, K, START } from './path'
+import { townLife } from './life'
+import { santa } from './santa'
+import { clouds } from './clouds'
+import { envelope } from './envelope'
+import { santaPlay } from './santaplay'
 
 const S = K / .34
-// seconds after the peak -> cue sheet time
-const cue = f => { for (let i = 1; i < CUES.length; i++) { const [a, x] = CUES[i - 1], [b, y] = CUES[i]; if (f <= b) return x + (y - x) * (f - a) / (b - a) } const [a, x] = CUES.at(-1); return x + f - a }
 const ease = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v) }
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 
 function words() {
   const css = document.createElement('style')
-  css.textContent = `.w{-webkit-text-stroke:3px #0b0f1ecc;paint-order:stroke fill;position:fixed;left:6vw;right:6vw;text-align:center;pointer-events:none;color:#f8e8c2;text-shadow:0 2px 10px #000,0 0 26px #000;opacity:0;transform:translateY(12px);transition:opacity .7s,transform .7s}.w.on{opacity:1;transform:none}
+  css.textContent = `.w{-webkit-text-stroke:3px #0b0f1ecc;paint-order:stroke fill;position:fixed;left:6vw;right:6vw;text-align:center;pointer-events:none;color:#f8e8c2;text-shadow:0 2px 10px #000,0 0 26px #000;opacity:0;transform:translateY(12px);transition:opacity .7s,transform .7s}.w.on{opacity:1;transform:none}.w.l.slip{background:#e8dcbc;color:#231a1b;-webkit-text-stroke:0;text-shadow:none;padding:12px 16px;border:3px double #231a1b;box-shadow:0 12px 28px #000b}
   .t{top:calc(env(safe-area-inset-top) + 5vh);font:clamp(26px,7vw,46px) ${F.mast}}.l{top:calc(env(safe-area-inset-top) + 13vh);font:italic clamp(18px,4.8vw,26px) ${F.body}}.h{bottom:calc(env(safe-area-inset-bottom) + 5vh);font:italic clamp(16px,4.2vw,22px) ${F.body}}
-  .g{left:50%;right:auto;bottom:calc(env(safe-area-inset-bottom) + 4vh);width:min(84vw,400px);box-sizing:border-box;padding:18px;background:#e8dcbc;color:#231a1b;text-shadow:none;border:3px double #231a1b;box-shadow:0 14px 34px #000b;-webkit-text-stroke:0;transform:translate(-50%,40px) rotate(-1.5deg);font:italic clamp(18px,4.8vw,24px)/1.45 ${F.body}}.g.on{transform:translate(-50%,0) rotate(-1.5deg)}.g b{display:block;font:400 30px ${F.mast};border-bottom:1px solid;margin-bottom:8px}`
+  .g{left:50%;right:auto;bottom:calc(env(safe-area-inset-bottom) + 4vh);width:min(84vw,400px);box-sizing:border-box;padding:12px;background:#e8dcbc;color:#231a1b;text-shadow:none;border:3px double #231a1b;box-shadow:0 14px 34px #000b;-webkit-text-stroke:0;transform:translate(-50%,40px) rotate(-1.5deg);font:italic clamp(15px,4vw,21px)/1.35 ${F.body}}.g.on{transform:translate(-50%,0) rotate(-1.5deg)}@media (min-aspect-ratio:1/1){.g{left:80%;width:min(30vw,380px)}}.g b{display:block;font:400 24px ${F.mast};border-bottom:1px solid;margin-bottom:8px}`
   document.head.append(css)
   const el = c => { const d = document.body.appendChild(document.createElement('div')); d.className = 'w ' + c; return d }
   const nodes = { t: el('t'), l: el('l'), h: el('h'), g: el('g') }
@@ -30,8 +35,9 @@ export async function startRide(renderer) {
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#0b1020'); scene.fog = new THREE.Fog('#141d33', 14, 55)
   const camera = new THREE.PerspectiveCamera(62, 1, .1, 1500)
   const w = await world(scene, SHOPS), say = words()
+  const shops = await rooms(scene, w)
   const el = renderer.domElement
-  const resize = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 62 : 50; camera.updateProjectionMatrix() }
+  const resize = () => { renderer.setSize(innerWidth, innerHeight); dispatchEvent(new Event('fxsize')); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 62 : 50; camera.updateProjectionMatrix() }
   addEventListener('resize', resize); resize()
 
   const song = player('war-is-over.mp3')
@@ -39,23 +45,15 @@ export async function startRide(renderer) {
 
   // paper dolls on the platforms. Him, with his lantern, is already waiting at the next one (he never has to
   // out-walk a train); she steps down at each stop. Both move on a 12 fps clock.
-  const lantern = new THREE.Group(), brass = new THREE.MeshBasicMaterial({ color: 0xb8924a }), dark = new THREE.MeshBasicMaterial({ color: 0x6b5026 })
-  const part = (geo, m, y) => { const o = new THREE.Mesh(geo, m); o.position.y = y; lantern.add(o); return o }
-  const turned = pts => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), 8)
-  part(new THREE.TorusGeometry(.06, .009, 6, 20), brass, -.06)
-  part(turned([[0, .09], [.035, .08], [.05, .05], [.14, 0], [.125, -.015]]), brass, -.21)
-  part(new THREE.CylinderGeometry(.095, .08, .22, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xffc56a, transparent: true, opacity: .55, side: THREE.DoubleSide, depthWrite: false }), -.33)
-  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .4; part(new THREE.CylinderGeometry(.008, .008, .23, 5), dark, -.33).position.set(Math.sin(a) * .097, -.33, Math.cos(a) * .097) }
-  part(turned([[0, -.05], [.09, -.045], [.12, -.02], [.085, .012], [0, .012]]), dark, -.45)
-  part(new THREE.SphereGeometry(.022, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfff1c4 }), -.35).scale.y = 2
   const lampGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: radial('255,190,90'), blending: THREE.AdditiveBlending, depthWrite: false })); lampGlow.scale.setScalar(1.5)
-  scene.add(lantern, lampGlow)
+  scene.add(lampGlow)
+  const walk = [1, 2, 3].map(n => tex(w.art['lantern_' + n]))
   const people = {}
   function person(who, spot, t, born = 9) {
     let m = people[who]
     if (!m) {
-      const d = w.doll(who); if (!d) return null
-      const h = who === 'him' ? 2.15 : 2
+      const d = who === 'him' ? w.art.lantern_1 : w.doll(who); if (!d) return null
+      const h = who === 'him' ? 2.4 : 2
       const geo = new THREE.PlaneGeometry(h * d.width / d.height, h); geo.translate(0, h / 2, 0)
       m = people[who] = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex(d), alphaTest: .4, side: THREE.DoubleSide })); scene.add(m)
     }
@@ -71,52 +69,93 @@ export async function startRide(renderer) {
     // him: turns up here and there beside the line, never by a shop. He moves on only once well behind her.
     const s = w.stops[next], stopped = phase === 'stop'
     const d = haunts.find(h => h.d > dist - 4)
-    if (d) w.at(d.d, d.side * 1.7, hisSpot)
+    const stroll = d ? Math.max(0, Math.min(5, (dist - d.d + 18) * .3)) : 0
+    if (d) w.at(d.d + stroll, d.side * 1.7, hisSpot)
     // at a stop the two of them stand either side of her view of the door
     const by = (turn, reach, out) => { const e = w.at(stop.d, 0, mid), a = Math.atan2(stop.pos.x - e.x, stop.pos.z - e.z), t = w.at(stop.d + 4, 0, out), sign = Math.sin(a - Math.atan2(t.x - e.x, t.z - e.z)) < 0 ? -1 : 1; return out.set(e.x + Math.sin(a + sign * turn) * reach, 0, e.z + Math.cos(a + sign * turn) * reach) }
     if (stopped) { by(.12, 6.8, herSpot) }
     const him = person('him', phase === 'leap' || phase === 'finale' || stopped || !d ? null : hisSpot, t)
-    lantern.visible = lampGlow.visible = !!him?.visible
-    if (lantern.visible) {
-      const a = him.rotation.y
-      lantern.position.copy(hisSpot); lantern.position.x += Math.cos(a) * .5 + Math.sin(a) * .06; lantern.position.z += -Math.sin(a) * .5 + Math.cos(a) * .06; lantern.position.y += 1.12
-      lantern.rotation.set(0, a, Math.sin(Math.floor(t * 12) / 12 * 3) * .09)
-      lampGlow.position.copy(lantern.position); lampGlow.position.y -= .33; lampGlow.material.opacity = .65 + .2 * Math.sin(t * 7)
+    lampGlow.visible = !!him?.visible
+    if (lampGlow.visible) { // 12 fps walk while he strolls ahead: step, pass, step, pass
+      const moving = stroll > .05 && stroll < 4.95 && speed > .2, a = him.rotation.y
+      him.material.map = walk[moving ? [1, 0, 2, 0][Math.floor(t * 5) % 4] : 0]
+      lampGlow.position.copy(hisSpot); lampGlow.position.x += Math.cos(a) * .3; lampGlow.position.z -= Math.sin(a) * .3; lampGlow.position.y += .85
+      lampGlow.material.opacity = .45 + .15 * Math.sin(t * 7)
     }
     // her: on the station platform before leaving, then down at each stop
     if (!stopped) w.at(START + 11, 1.9, herSpot)
-    person('her', inside > .45 ? null : stopped || (dist < START + 7 && next === 0 && phase !== 'finale') ? herSpot : null, t, stopped ? stopT : 9)
+    if (room && visit > 0) herSpot.lerp(room.door, Math.min(1, visit * 7))
+    person('her', visit > .14 ? null : stopped || (dist < START + 7 && next === 0 && phase !== 'finale') ? herSpot : null, t, stopped ? stopT : 9)
   }
 
   const steam = Array.from({ length: 10 }, (_, i) => ({ s: w.sprite('steam_' + (1 + i % 5), 1, 0), age: 9 }))
   let puffs = 0
   const puff = (p, size = 1) => { const s = steam[puffs++ % steam.length]; s.age = 0; s.size = size; s.s.position.copy(p) }
 
-  let bell = 0, bells = 0, phase = 'leap', clock = 0, dist = START, speed = 0, hold = false, stop = null, stopT = 0, taken = 0, lean = 0, inside = 0, next = 0, chuff = 0, hinted = 0
+  let bell = 0, bells = 0, phase = 'leap', clock = 0, dist = START, speed = 0, hold = false, stop = null, stopT = 0, taken = 0, lean = 0, inside = 0, next = 0, chuff = 0, hinted = 0, visit = 0, leaving = false, room = null, waited = 0, rub = 0, lean2 = 0
   const mid = V(), head = V(), look = V(), eye = V(), aim = V(), mouse = V()
   w.at(START, 0, eye); w.at(START + 9, 0, head); head.sub(eye).normalize()
   if (+Q.get('ride')) { dist = +Q.get('ride') * w.length; phase = 'ride'; clock = 9; next = w.stops.filter(s => s.d < dist).length; w.at(dist + 7, 0, head).sub(w.at(dist)).normalize() }
 
   const hall = museum(scene, (d, off) => w.at(d, off, V()), START + (w.length - START) * .36, () => { song.start(0); sfx.crack(); buzz(30); say('h', '') })
   for (const c of w.cards) for (let d = hall.d0; d <= hall.end; d += 2) if (Math.hypot(c.x - w.at(d, 0, mid).x, c.z - mid.z) < 4.5) { c.gone = true; c.group.visible = false; break }
+  // the townsfolk: not at the shops or in the museum
+  const folk = await townLife(scene, w, { avoid: [[hall.d0 - 8, hall.end + 6], ...w.stops.map(s => [s.d - 9, s.d + 13])], hint: k => say('h', k ? RIDE.plug : '') })
+  // him: random spots between their scenes
   const haunts = []
-  for (let d = START + 24; d < w.length - 20; d += 80 + Math.random() * 50) if (w.stops.every(s => Math.abs(s.d - d) > 30) && (d < hall.d0 - 8 || d > hall.end + 8)) haunts.push({ d, side: Math.random() < .5 ? -1 : 1 })
+  for (let d = START + 24; d < w.length - 20; d += 80 + Math.random() * 50) if (w.stops.every(s => Math.abs(s.d - d) > 30) && (d < hall.d0 - 8 || d > hall.end + 8)) {
+    let at = d, near = folk.scenes.find(s => Math.abs(s.d - at) < 9)
+    if (near?.kind === 'elves') near = folk.scenes.find(s => Math.abs(s.d - (at = near.d + 13)) < 9)
+    haunts.push({ d: at, side: near ? -near.side : Math.random() < .5 ? -1 : 1 })
+  }
+  const town = folk.crowd(), her = V(), front = V()
+  const drift = new THREE.Sprite(new THREE.SpriteMaterial({ map: radial('255,225,150'), transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false })); drift.visible = false; scene.add(drift)
+  const letter = envelope()
+  const talk = clouds(w, folk.scenes, haunts)
+  // Santa crosses the sky now and then. He is placed against the screen, so the narrow phone always catches him.
+  const sleigh = santa(scene), sf = V(), sr = V(), su = V(), sp = V(), sd = V()
+  let flight = 1, wait = 5, turn = 0, act = 'pass'
+  const play = santaPlay(scene, w, sleigh.him)
+  // u 0..1: left to right, `far` away, `high` up the screen (tangent of the angle)
+  function cross(u, far, high, t) {
+    camera.getWorldDirection(sf); sr.setFromMatrixColumn(camera.matrixWorld, 0); su.setFromMatrixColumn(camera.matrixWorld, 1)
+    const span = far * (camera.aspect < 1 ? .52 : 1.15), swoop = Math.sin(u * Math.PI), d = far - swoop * far * .16
+    sp.copy(camera.position).addScaledVector(sf, d).addScaledVector(sr, (u - .5) * 2 * span).addScaledVector(su, d * (high + Math.sin(u * 6.283) * .035))
+    sd.set(0, 0, 0).addScaledVector(sr, 2 * span).addScaledVector(su, d * .22 * Math.cos(u * 6.283)).addScaledVector(sf, -Math.cos(u * Math.PI) * far * .5)
+    sleigh.place(sp, sd.normalize(), Math.min(1, far / 46), t)
+  }
+  function sky(dt, t) {
+    const T = phase === 'finale' ? lastT : 0
+    if (import.meta.env.DEV && Q.has('santa')) return cross(+Q.get('santa'), 34, .3, t)
+    if (import.meta.env.DEV && Q.has('gifts')) { const u = +Q.get('gifts'); cross(u, 30, .31, t); return play.gifts(u, sleigh.group, t) }
+    if (phase === 'finale') {
+      play.stopChimney()
+      if (T > 174 && T < 194) { cross((T - 174) / 20, 62, .3, t); return play.gifts((T - 174) / 20, sleigh.group, t) }
+      play.gifts(9); return sleigh.hide()
+    }
+    if (phase === 'museum') flight = 1
+    if (import.meta.env.DEV && Q.has('chimney')) { if (!play.busy()) play.startChimney(dist + 14); return play.chimney(+Q.get('chimney'), t) }
+    if (act === 'chimney' && flight < 1) { flight += dt / 6; play.chimney(Math.min(1, flight), t); return sleigh.hide() }
+    if (phase === 'leap' || phase === 'museum' || inside > .3 || (phase !== 'ride' && flight >= 1)) return sleigh.hide()
+    if (flight >= 1 && (wait -= dt) <= 0 && hall.done && phase === 'ride' && !talk.talking) {
+      act = turn === 0 ? 'pass' : turn % 2 ? 'chimney' : 'gifts'
+      // a chimney needs open line ahead: no shop for him to stand in front of
+      if (act === 'chimney' && !(w.stops.every(s => Math.abs(s.d - dist - 20) > 18) && folk.scenes.every(s => Math.abs(s.d - dist - 17) > 7) && play.startChimney(dist + 20))) act = 'gifts'
+      turn++; flight = 0; wait = 30; [0, 1, 2, 3, 4, 5].forEach(i => setTimeout(() => sfx.jingle(i * 2), i * 230))
+    }
+    if (flight >= 1) { play.gifts(9); return sleigh.hide() }
+    flight += dt / 12; cross(Math.min(1, flight), act === 'gifts' ? 30 : 46, .31, t); play.gifts(act === 'gifts' ? Math.min(1, flight) : 9, sleigh.group, t)
+  }
   // finale state
-  let tree, couple = [], lights = [], heart = [], tapped = 0, lastT = 0, begin = SONG.peak, from, pops = [], closed = false
+  let tree, couple = [], heart, fx, stars, F = 0, T = 0, rate = 0, burstAt = 0, tapped = 0, lastT = 0, begin = SONG.peak, from, pops = [], closed = false
   function prepare() {
     tree = w.tree()
     for (const [who, x] of [['her', -1.5], ['him', 1.5]]) {
       const d = w.doll(who); if (!d) continue
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(3.8 * d.width / d.height, 3.8), new THREE.MeshBasicMaterial({ map: tex(d), alphaTest: .4, side: THREE.DoubleSide })); m.position.set(w.dot.x + x, 2.1, w.dot.z + 11); m.visible = false; scene.add(m); couple.push(m)
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(4.6 * d.width / d.height, 4.6), new THREE.MeshBasicMaterial({ map: tex(d), alphaTest: .4, side: THREE.DoubleSide })); m.visible = false; m.userData.x = x * .83; scene.add(m); couple.push(m)
+      const pool = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 3), new THREE.MeshBasicMaterial({ map: radial('255,180,90'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .55 })); pool.rotation.x = -Math.PI / 2; pool.position.y = -2.27; m.add(pool)
     }
-    // the name in lights, stroke by stroke, and the heart that is her tree
-    const spot = radial('255,226,160')
-    const strokes = LIGHTS.map(s => new THREE.CatmullRomCurve3(s.map(p => { const [x, z] = W2(p); return V(x, 1, z) }), false, 'centripetal'))
-    const add = (p, f, size, color) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: spot, color, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); s.position.copy(p); s.scale.setScalar(size); s.visible = false; scene.add(s); return { s, f, size } }
-    // his handwriting writes itself over the line she rode (the line alone has the loops opened, and reads badly at the c)
-    const span = [[0, .5], [.5, .93], [.93, 1]]
-    strokes.forEach((c, k) => { const n = [480, 360, 110][k], [a, b] = span[k]; for (let i = 0; i < n; i++) lights.push(add(c.getPointAt(i / (n - 1)), a + i / n * (b - a), 2.7 * S, '#ffdc8c')) })
-    for (let i = 0; i < 70; i++) { const a = i / 70 * 6.283, x = 16 * Math.sin(a) ** 3, y = 13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a); heart.push(add(V(w.dot.x + x * .62 * S, 1, w.dot.z - y * .62 * S), 0, 4.4 * S, '#ff5a4a')) }
+    heart = pinkHeart(scene); stars = starfall(scene, w.dot); fx = finaleFx(renderer, scene, camera)
   }
 
   // memory pop-ups beside the tree
@@ -133,9 +172,9 @@ export async function startRide(renderer) {
   function finale(start) {
     phase = 'finale'; begin = start; say('t', ''); say('h', ''); say('l', '')
     // where the camera is now, so the finale can ease out of the ride with no cut
-    from = { pos: camera.position.clone(), look: look.clone(), at: null }
+    from = { pos: camera.position.clone(), q: camera.quaternion.clone() }
     prepare()
-    pops = [popup(w.art.palm, FINALE.palm, -3.1, 5.2, 3.6), popup(null, `${FINALE.wish} ${localStorage.getItem('wish') || 'a kinder year'}`, 3.1, 6, 2.8), ...FINALE.memories.map(m => popup(null, m, -3, 8, 2.6))]
+    pops = [popup(w.art.palm, FINALE.palm, -3.4, 4.6, 1.7), popup(null, `${FINALE.wish} ${localStorage.getItem('wish') || WISH.options[1]}`, 3.4, 5, 1.5), ...FINALE.memories.map(m => popup(null, m, -3, 8, 1.3))]
   }
 
   function postcard() {
@@ -143,7 +182,7 @@ export async function startRide(renderer) {
     const c = canvas(1080, 1500), g = c.getContext('2d'); g.fillStyle = '#15121a'; g.fillRect(0, 0, 1080, 1500)
     const src = renderer.domElement, k = Math.max(960 / src.width, 1180 / src.height); g.save(); g.beginPath(); g.rect(60, 60, 960, 1180); g.clip(); g.drawImage(src, 540 - src.width * k / 2, 650 - src.height * k / 2, src.width * k, src.height * k); g.restore()
     g.strokeStyle = foil(g, 0, 0, 1080, 1500); g.lineWidth = 8; g.strokeRect(40, 40, 1000, 1420); g.lineWidth = 2; g.strokeRect(56, 56, 968, 1188)
-    g.textAlign = 'center'; g.fillStyle = foil(g, 200, 1250, 880, 1450); g.font = `150px ${F.hand}`; g.fillText(NAME, 540, 1372); g.font = `italic 40px ${F.body}`; g.fillText('Christmas 2026', 540, 1434)
+    g.textAlign = 'center'; g.fillStyle = foil(g, 200, 1250, 880, 1450); g.font = `150px ${F.hand}`; g.fillText(NAME, 540, 1372); g.font = `italic 40px ${F.body}`; g.fillText(FINALE.postcard, 540, 1434)
     c.toBlob(async b => { const file = new File([b], 'for-alice.png', { type: 'image/png' }); try { if (navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file] }) } catch (e) { if (e.name === 'AbortError') return } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = file.name; a.click() })
   }
 
@@ -151,26 +190,32 @@ export async function startRide(renderer) {
     wake(); hold = true
     if (phase === 'museum') return hall.tap()
     if (phase === 'stop') {
-      if (!taken && stopT > 1) return take()
-      if (taken && stopT - taken > .8) return leave()
+      rub = 0
+      if (!taken) { if (stopT > 1) take() } else if (!leaving) { if (room.done && room.age > 1.6) depart(); else if (visit > .85 && room.next()) told() }
+      return
     }
+    if (phase === 'ride' && !talk.tap() && e.clientY > innerHeight * .2) folk.tap(dist)
     if (phase === 'ride' && e.clientY < innerHeight * .2) { sfx.whistle(); buzz(40); puff(w.at(dist + 5, 1.2).setY(2.4), 2) }
-    if (phase === 'finale') { if (!tapped && lastT > 134 && lastT < 160) blaze(); else if (closed) postcard() }
+    if (phase === 'finale') { if (!burstAt && T > 44) { burstAt = T; sfx.chime(); buzz(60) } else if (!tapped && lastT > 146 && lastT < 160) blaze(); else if (closed) postcard() }
   }
-  el.onpointermove = e => { mouse.set(e.clientX / innerWidth - .5, e.clientY / innerHeight - .5, 0) }
+  el.onpointermove = e => {
+    mouse.set(e.clientX / innerWidth - .5, e.clientY / innerHeight - .5, 0)
+    if (hold && phase === 'stop' && room && visit > .85 && (rub += Math.abs(e.movementX) + Math.abs(e.movementY)) > 220) { rub = 0; if (room.next()) told() } // shaking works too
+  }
   el.onpointerup = el.onpointercancel = () => { hold = false }
   const blaze = () => { tapped = lastT || 1; sfx.crack(); sfx.chime(); buzz([30, 60, 30, 60, 120]) }
-  async function take() {
-    taken = stopT; sfx.chime(); buzz([20, 40, 40])
-    if (stop.interior) { const box = document.body.appendChild(document.createElement('div')); box.style.cssText = 'position:fixed;inset:0'; await stop.interior(box); box.remove() }
-    say('l', stop.after); say('h', RIDE.on)
+  function take() {
+    taken = stopT; room = shops[next]; leaving = false; waited = 0; sfx.chime(); buzz([20, 40, 40]); say('t', ''); say('l', ''); say('h', '')
   }
+  const told = () => { waited = 0; say('l', room.words.lines[room.step]); say('h', room.done ? RIDE.on : room.words.hint) }
+  function depart() { leaving = true; say('l', ''); say('h', '') }
   function leave() { phase = 'ride'; next++; say('t', ''); say('l', ''); say('h', ''); sfx.whistle() }
 
   // dev: ?ride=0..1, ?finale=seconds after the peak
+  if (Q.has('shop')) { next = +Q.get('shop'); dist = w.stops[next].d - 2; phase = 'ride'; clock = 9; hall.skip(); song.start(SONG.depart); w.at(dist + 7, 0, head).sub(w.at(dist)).normalize() }
   if (Q.has('finale') || dist > hall.d0) hall.skip()
   if (+Q.get('ride') && hall.done) song.start(SONG.depart + +Q.get('ride') * (SONG.peak - SONG.depart))
-  if (Q.has('finale')) { dist = w.length; w.at(dist, 0, camera.position).y = 1.65; w.at(dist, 0, look).add(V(0, 2, 8)); const f = +Q.get('finale') || 0; song.start(SONG.peak + f); finale(SONG.peak); if (cue(f) > 150) tapped = 140 }
+  if (Q.has('finale')) { dist = w.length; w.at(dist, 0, camera.position).y = 1.65; w.at(dist, 0, look).add(V(0, 2, 8)); const f = +Q.get('finale') || 0; song.start(SONG.peak + f); finale(SONG.peak); F = f; T = f * 1.3; if (Q.has('notap')) T = Math.min(T, 59); else if (T > 58) burstAt = 50; if (T > 156) tapped = 150 }
   if (import.meta.env.DEV) window.__state = () => ({ phase, at: +song.at.toFixed(1), audible: song.audible, dist: Math.round(dist), speed: +speed.toFixed(1), next })
   let last = performance.now()
   return function frame(ms) {
@@ -186,18 +231,31 @@ export async function startRide(renderer) {
       if (phase === 'leap' && clock > .3 && clock < 1) say('t', RIDE.go)
       if (phase === 'ride') {
         if (clock > 6 && !hinted) { hinted = 1; say('h', '') }
-        const toHall = !hall.done && (!s || hall.d0 < s.d), goal = toHall ? hall.d0 : s ? s.d : w.length - 4, left = goal - dist
+        const toHall = !hall.done && (!s || hall.d0 < s.d), goal = toHall ? hall.d0 : s ? s.d : w.length - 13, left = goal - dist
         // pace the whole journey so the line ends just before the peak (stops loop the song, so they cost little)
-        const stopsLeft = w.stops.length - next, cruise = Math.max(3.5, Math.min(14, (w.length - 4 - dist) / Math.max(6, SONG.peak - song.at - 16 * stopsLeft - 6)))
-        const want = Math.min(song.on ? cruise : 10 * (hold ? 1.3 : 1 + .1 * Math.sin(dist * .045)), Math.max(.6, left * .65))
-        speed += (want - speed) * Math.min(1, dt * 1.4); dist = Math.min(goal, dist + speed * dt)
+        const stopsLeft = w.stops.length - next, cruise = Math.max(3.5, Math.min(14, (w.length - 13 - dist) / Math.max(6, SONG.peak - song.at - 32 * stopsLeft - talk.owed - 6)))
+        const want = Math.min((song.on ? cruise : 10 * (hold ? 1.3 : 1 + .1 * Math.sin(dist * .045))) * (k => song.on ? k + (1 - k) * ease((cruise - 8) / 4) : k)(folk.slow(dist)), Math.max(.6, left * .65), act === 'chimney' && flight < 1 ? 3.2 : 99, talk.talking ? .9 : 99)
+        speed += (want - speed) * Math.min(1, dt * 1.4); dist = Math.min(goal, dist + speed * dt * (import.meta.env.DEV && Q.has('hold') ? 0 : 1))
         if (left < .15) {
           speed = 0
           if (toHall) { phase = 'museum'; hall.enter(); say('h', RIDE.needle) } else if (s) { phase = 'stop'; stop = s; stopT = 0; taken = 0; say('t', s.title); say('l', s.line); say('h', RIDE.door); sfx.chime() } else arrive()
         }
-        if ((chuff += speed * dt) > 2.4) { chuff = 0; sfx.chuff(.05 + speed * .004); if (r2() < .4) puff(w.at(dist + 6, r2() < .5 ? -1 : 1).setY(.4), .8) }
+        if ((chuff += speed * dt) > 2.4) { chuff = 0; sfx.chuff(.05 + speed * .004); if (r2() < .4) puff(w.at(dist + 6, r2() < .5 ? -.85 : .85).setY(.3), .55) }
       }
-      if (phase === 'stop') { stopT += dt; if (!taken && stopT > 14) take(); if (taken && stopT - taken > 9) leave() }
+      if (phase === 'stop') {
+        stopT += dt
+        if (!taken && stopT > 6) take()
+        if (taken) {
+          const was = visit; visit = Math.max(0, Math.min(1, visit + (leaving ? -dt / 3 : dt / 3.8)))
+          if (was <= .85 && visit > .85 && !leaving) told()
+          if (visit > .85 && !leaving) {
+            waited += dt
+            if (!room.done && waited > 6 && room.next()) told()
+            else if (room.done && waited > 7) depart()
+          }
+          if (leaving && visit === 0) leave()
+        }
+      }
 
       dist = hall.update(dt, dist)
       if (phase === 'museum' && hall.done) { phase = 'ride'; clock = 0; speed = .75 }
@@ -214,11 +272,15 @@ export async function startRide(renderer) {
       const dive = 1 - ease((clock - 1.2) / 3)
       if (phase === 'leap') { eye.addScaledVector(head, -dive * 3); eye.y += dive * 26; look.lerp(w.at(START + 9, 0, aim), dive) }
       camera.up.set(0, 1, 0); if (dive > .5 && phase === 'leap') camera.up.lerp(head, (dive - .5) * 2).normalize()
-      // up to the door and back again, one glide each way (the rooms themselves come with their art)
-      inside += ((phase === 'stop' && taken ? 1 : 0) - inside) * (1 - Math.exp(-dt * 1.7))
-      if (stop && inside > .001) { const door = aim.copy(eye).sub(stop.pos).setY(0).normalize().multiplyScalar(4.2).add(stop.pos).setY(eye.y); eye.lerp(door, inside); look.lerp(door.copy(stop.pos).setY(1.9), inside) }
+      // through the parted front to the counter, and back the same way
+      inside = visit * visit * visit * (visit * (visit * 6 - 15) + 10)
+      if (room && inside > 0) {
+        const a = aim.copy(eye).lerp(room.door, inside), b = mid.copy(room.door).lerp(room.seat, inside)
+        eye.copy(a.lerp(b, inside)); look.lerp(room.aim, Math.min(1, inside * 1.25))
+      }
       camera.position.copy(eye); camera.position.x += mouse.x * .5 * (1 - inside)
       camera.position.lerp(hall.pos, hall.k); look.lerp(hall.aim, hall.k)
+      lean2 += ((talk.talking ? 1 : 0) - lean2) * Math.min(1, dt * 2.5); if (lean2 > .001 && phase === 'ride') look.lerp(talk.focus, lean2 * .22)
       camera.lookAt(look); if (phase === 'ride') camera.rotateZ(Math.max(-.07, Math.min(.07, -turn * .35)) * Math.min(1, speed / 6) - mouse.x * .02)
 
       // pop-up: the town stands up, nearest first; only what can be seen is drawn
@@ -230,27 +292,35 @@ export async function startRide(renderer) {
         c.flap.rotation.x = -(1 - (up + Math.sin(up * Math.PI) * .14)) * Math.PI / 2; c.shadow.visible = up > .9
       }
     } else runFinale(t, q, dt)
+    shops.forEach(s => s.update(phase === 'stop' && s === room ? visit : 0, t))
 
     platformLife(t)
     // the far ring sinks away as the camera rises, so it never blinks out
     const sunk = ease((camera.position.y - 14) / 14)
     w.horizon.position.set(camera.position.x, -sunk * 24, camera.position.z); w.horizon.visible = sunk < 1
-    for (const f of w.flakes) { const p = camera.position; f.s.position.set(p.x + ((f.x - p.x) % 14 + 14) % 14 - 7, ((f.y - q * .35) % 7 + 7) % 7, p.z + ((f.z - p.z) % 16 + 16) % 16 - 8); f.s.material.rotation = f.x + q * .4 }
-    for (const s of steam) { s.age += dt; const a = Math.floor(s.age * 12) / 12; s.s.material.opacity = Math.max(0, .75 * (1 - a / 2.2)) * Math.min(1, a * 5); s.s.visible = a < 2.2; s.s.position.y += dt * .7; s.s.scale.setScalar(s.size * (.5 + a * .9)) }
+    for (const f of w.flakes) { const p = camera.position; f.s.visible = inside < .5; f.s.position.set(p.x + ((f.x - p.x) % 14 + 14) % 14 - 7, ((f.y - q * .35) % 7 + 7) % 7, p.z + ((f.z - p.z) % 16 + 16) % 16 - 8); f.s.material.rotation = f.x + q * .4; if (f.s.position.distanceTo(p) < 3) f.s.visible = false }
+    for (const s of steam) { s.age += dt; const a = Math.floor(s.age * 12) / 12; s.s.material.opacity = Math.max(0, .45 * (1 - a / 2.2)) * Math.min(1, a * 5); s.s.visible = a < 2.2; s.s.position.y += dt * .7; s.s.scale.setScalar(s.size * (.5 + a * .9)) }
     // the sky hangs behind whatever the camera faces
     const d = 90, hh = 2 * d * Math.tan(camera.fov * Math.PI / 360), k = Math.max(hh * camera.aspect / w.art.sky.width, hh / w.art.sky.height) * 1.25
     camera.getWorldDirection(aim); w.sky.quaternion.copy(camera.quaternion); w.sky.scale.set(w.art.sky.width * k, w.art.sky.height * k, 1)
     w.sky.position.copy(camera.position).addScaledVector(aim, d); w.sky.position.y += 4; w.sky.visible = aim.y > -.45
-    renderer.render(scene, camera)
+    camera.updateMatrixWorld()
+    sky(dt, t)
+    talk.update(dt, dist, camera, phase === 'ride')
+    folk.update(dt, dist, phase === 'ride' ? speed : 0, camera, phase === 'finale' ? ease((song.at - begin) / 2.5) : 0, inside > .02 && room ? room.door : null)
+    if (phase === 'finale' && fx) fx.render(Math.min(1, F / 8), t, 1 - .7 * Math.max(0, Math.min(1, (T - 156) / 10))); else renderer.render(scene, camera)
   }
 
-  function runFinale(t, q) {
-    const F = Math.max(0, song.at - begin), T = lastT = cue(F)
+  function runFinale(t, q, dt) {
+    // its own clock: eases to a creep while the tree waits for her tap, so nothing ever changes speed at once
+    F += dt; rate += (1.3 * (burstAt ? 1 : Math.max(0, Math.min(1, (60 - T) / 6))) - rate) * Math.min(1, dt * 1.5); T += rate * dt; lastT = T
     const D = w.dot, portrait = camera.aspect < 1, back = portrait ? 1 : .8
-    const orbit = (a, radius, y, ty) => { camera.position.set(D.x + Math.sin(a) * radius * 1.75 * back, y * 1.3, D.z + Math.cos(a) * radius * back); look.set(D.x, ty * 2.1, D.z) }
+    const burst = burstAt ? Math.max(0, Math.min(1, (T - burstAt - 2) / 26)) : 0, pull = Math.sin(burst * Math.PI) ** 2 // the camera draws out while the tree is birds
+    const orbit = (a, radius, y, ty) => {
+      radius *= 1 + .85 * pull; y += 6 * pull
+      camera.position.set(D.x + Math.sin(a) * radius * 1.75 * back, y * 1.3, D.z + Math.cos(a) * radius * back * (T < 118 ? 1.75 : 1)); look.set(D.x, ty * 2.1, D.z) }
     camera.up.set(0, 1, 0)
     let high = 0
-    const seen = h => V(cx[0], h * .82, cx[1] + h * .57)
     // lamps go out one by one, then each sector of windows wakes on the beat
     for (const g of w.glows) {
       const ang = (Math.atan2(g.x - D.x, g.z - D.z) + Math.PI) / 6.283, dd = Math.hypot(g.x - D.x, g.z - D.z)
@@ -261,57 +331,80 @@ export async function startRide(renderer) {
     const windows = c => 1 - ease((T - 1 - (c.z + 75) / 25) * 2) + ease((T - 40 - Math.floor((Math.atan2(c.x - D.x, c.z - D.z) + Math.PI) / 6.283 * 16) * 1.2) * 3)
 
     // the rise: how high above the town the whole name fits
-    const tall = 2 * Math.tan(camera.fov * Math.PI / 360), H = Math.max(215 * S / (tall * camera.aspect), 120 * S / tall), cx = W2([545, 320])
-    if (T < 8) { const k = ease(T / 8); orbit(0, 30 - k * 13, 9 - k * 2.5, 3 + k) }
-    else if (T < 40) orbit((T - 8) * .035, 17 + ease((T - 36) / 4) * 2, 6.5 + (T - 8) * .047, 4 + (T - 8) * .031)
-    else if (T < 80) orbit(1.12 + (T - 40) * .129, 19, 8, 5)
-    else if (T < 118) { const k = (T - 80) / 38; orbit(k * Math.PI * 2, 19 - k * 6, 8 + k * 6, 5 + k * 3) }
+    const tall = 2 * Math.tan(camera.fov * Math.PI / 360), far = Math.max(322 / (tall * camera.aspect), 190 / tall), cx = W2([543, 330])
+    const smooth = v => { v = Math.max(0, Math.min(1, v)); return v * v * v * (v * (v * 6 - 15) + 10) }
+    const yaw = Math.sin((T - 132) * .085) * .17, seen = V(cx[0] + Math.sin(yaw) * far * .64, far * .77, cx[1] + Math.cos(yaw) * far * .64), middle = V(cx[0], 0, cx[1])
+    if (T < 118) { // one smooth path round the tree; while she is deciding it sways
+      const [a, rad, y, ty] = camPath(T)
+      orbit(a + Math.sin(t * .2) * .08 * (burstAt ? 0 : ease((T - 48) / 8)), rad, y, ty) }
     else if (T < 160) { // rise until the line reads as her name
-      high = ease((T - 118) / 14)
-      const a = V(D.x, 18.2, D.z + 13 * 1.75 * back), al = V(D.x, 16.8, D.z)
-      camera.position.lerpVectors(a, seen(H), high); look.lerpVectors(al, V(cx[0], 0, cx[1]), high)
+      high = smooth((T - 118) / 22)
+      camera.position.lerpVectors(V(D.x, 18.2, D.z + 13 * 1.75 * back), seen, high); look.lerpVectors(V(D.x, 16.8, D.z), middle, high)
     }
-    else { // and all the way back down to the two of them
-      const k = ease((T - 160) / 9), drift = ease((T - 194) / 6)
+    else { // and all the way back down, far enough to hold the tree, the town and the two of them
+      const k = smooth((T - 160) / 14), turn = Math.sin(t * .15) * .05 * ease((T - 180) / 10), dist = portrait ? 46 : 40
       high = 1 - k
-      orbit(Math.sin(t * .15) * .25 * drift, (portrait ? 27 : 19) + drift * 2, 4 + drift * 1.5, 2.7 + drift * .3)
-      if (k < 1) { camera.position.lerpVectors(seen(H), camera.position.clone(), k); look.lerpVectors(V(cx[0], 0, cx[1]), look.clone(), k) }
+      camera.position.set(D.x + Math.sin(turn) * dist, portrait ? 8 : 6.5, D.z + Math.cos(turn) * dist); look.set(D.x, portrait ? 8.6 : 8, D.z)
+      couple.forEach(m => { const at = portrait ? 27 : 18; m.position.set(D.x + Math.sin(turn) * at + Math.cos(turn) * m.userData.x, 2.3, D.z + Math.cos(turn) * at - Math.sin(turn) * m.userData.x); m.rotation.y = turn })
+      if (k < 1) { camera.position.lerpVectors(seen, camera.position.clone(), k); look.lerpVectors(middle, look.clone(), k) }
     }
-    if (F < 6 && from) { const k = ease(F / 6); camera.position.lerpVectors(from.pos, camera.position.clone(), k); look.lerpVectors(from.look, look.clone(), k); camera.position.y += Math.sin(k * Math.PI) * 4 } // over the rooftops
+    // the lens slides down at the end, lifting everyone clear of the newspaper
+    const lift = smooth((T - 162) / 14) * (camera.aspect < 1 ? .25 : .1)
+    if (lift > 0) camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * lift, innerWidth, innerHeight)
+    // the turn: a light leaves the tree, finds her, the town gathers, and only then does he step in
+    const near = smooth((T - 170) / 5) * (1 - smooth((T - 183) / 4))
+    if (couple.length && T > 164) {
+      const [a, b] = couple; her.copy(a.position)
+      front.copy(camera.position).lerp(her, .34); camera.position.lerp(front, near); look.lerp(her, near)
+      town.g.position.copy(a.position).add(b.position).multiplyScalar(.5); town.g.position.y = a.position.y - 2.3; town.g.rotation.y = a.rotation.y
+    }
+    town.update(t, T - 174)
+    const fly = (T - 169) / 4
+    drift.visible = couple.length > 0 && fly > 0 && T < 186
+    if (drift.visible) { const k = ease(Math.min(1, fly)); drift.position.set(D.x, 11, D.z).lerp(her, k); drift.position.y += Math.sin(k * Math.PI) * 4; drift.scale.setScalar(3 + 2.5 * k); drift.material.opacity = 1 - .65 * ease((T - 173) / 3) }
     camera.lookAt(look)
+    if (F < 10 && from) { // out of the ride and over the rooftops: the view turns evenly, so it can never whip round
+      const k = ease(F / 10), to = camera.quaternion.clone()
+      camera.position.lerpVectors(from.pos, camera.position.clone(), k); camera.position.y += Math.sin(k * Math.PI) * 4
+      camera.quaternion.slerpQuaternions(from.q, to, k)
+    }
 
     const deep = ease(T / 12) // the fog draws back over a town that goes on
-    scene.fog.near = 14 + deep * 8 + high * 600; scene.fog.far = 55 + deep * 50 + high * 900
+    scene.fog.near = 14 + deep * 8 + high * far * 1.02; scene.fog.far = 55 + deep * 50 + high * far * 2.1
     // the whole town lights, slowly, outward from her tree: first the near streets, then all of it as the camera rises
-    w.city.update(w.length, .3 * ease((T - 40) / 24) + .7 * Math.max(0, Math.min(1, (T - 120) / 32)), ease(high / .4), 1 - ease((T - 188) / 5), .4 + high * 1.6, 1 - .75 * ease((T - 134) / 10))
-    w.night.visible = high > 0; w.night.material.opacity = high * .5
+    w.city.update(w.length, .3 * ease((T - 40) / 24) + .7 * Math.max(0, Math.min(1, (T - 120) / 32)), ease(high / .4), 1 - ease((T - 208) / 5), .4 + high * 1.6, 1 - .6 * ease((T - 122) / 8))
+    w.night.visible = high > 0; w.night.material.opacity = high * .82
     let i = 0
     for (const c of w.cards) {
       const d = Math.hypot(c.x - camera.position.x, c.z - camera.position.z)
       c.group.visible = !c.gone && high < .28 && (d < 70 || (T > 160 && d < 100))
       if (!c.group.visible) continue
-      if (c.turn) c.group.rotation.y = w.facing(c.x, c.z, camera.position.x, camera.position.z)
+      const to = w.facing(c.x, c.z, camera.position.x, camera.position.z), ry = c.ry ??= c.group.rotation.y
+      c.group.rotation.y = c.turn ? to : ry + Math.atan2(Math.sin(to - ry), Math.cos(to - ry)) * ease(F / 5)
       c.shadow.visible = false; if (c.glow) c.glow.visible = windows(c) > .5
       const under = Math.hypot(c.x - D.x, c.z - D.z) < 11 || (T > 158 && Math.abs(c.x - D.x) < 20 && c.z > D.z && c.z - D.z < 55) ? ease((T - (T > 158 ? 158 : 5) - (i++ % 5) * .4) / 2) : 0
-      c.flap.rotation.x = -Math.max(ease(high / .28), under, T > 188 ? ease((T - 188 - d * .05) / 2) : 0) * Math.PI / 2
+      c.flap.rotation.x = -Math.max(ease(high / .28), under, T < 100 ? ease((27 - d) / 8) * ease(F / 5) : 0, T > 208 ? ease((T - 208 - d * .05) / 2) : 0) * Math.PI / 2
       if (under > .98) c.group.visible = false
     }
 
-    if (T > 140 && !tapped) blaze()
+    if (T > 150 && !tapped) blaze()
     const lit = tapped ? ease((T - tapped) / 1.5) : 0
-    tree.grow(Math.max(0, Math.min(1, (T - 12) / 26)), t); tree.light(lit, t)
+    tree.glitter(ease((T - 6) / 4) * (1 - ease((T - 30) / 10)), (T - 14) / 12, t)
+    tree.burst(burst, t, camera)
+    tree.grow(Math.max(0, Math.min(1, (T - 24) / 18)), t); tree.light(lit, t, Math.max(lit, .85 * ease((T - 38) / 5)))
     tree.group.visible = T > 2.5
-    tree.robins(Math.max(0, Math.min(1, (T - 163) / 16)), t, camera)
-    const write = ease((T - 124) / 14)
-    for (const l of lights) { l.s.visible = high > .2 && T < 162 && l.f <= write; if (l.s.visible) l.s.scale.setScalar(l.size * (1 + .25 * Math.sin(q * 5 + l.f * 90) + lit * .4)) }
-    for (const l of heart) { l.s.visible = !!tapped && T < 162 && high > .2; if (l.s.visible) { l.s.scale.setScalar(l.size * (1 + .2 * Math.sin(t * 5))); l.s.material.opacity = lit } }
-    couple.forEach((m, i) => { m.visible = T > 160 && T < 189; m.rotation.z = Math.sin(q * 1.6 + i * 2) * .025 })
-    pops.forEach((p, i) => { const k = T < 118 ? ease((T - (84 + i * 10)) / .6) : 0; p.s.visible = k > 0 && (T - (84 + i * 10)) < 9; if (p.s.visible) { const hh = p.h * (k + Math.sin(k * Math.PI) * .12); p.s.scale.set(hh * .826, hh, 1); const a = Math.atan2(camera.position.x - D.x, camera.position.z - D.z), side = (i % 2 ? -1 : 1) * .35; p.s.position.set(D.x + Math.sin(a) * 12 + Math.cos(a) * side, camera.position.y - 1.2, D.z + Math.cos(a) * 12 - Math.sin(a) * side) } })
+    const stand = 1 - smooth((T - 160) / 6)
+    w.city.trace(T < 160 ? Math.max(0, Math.min(1, (T - 126) / 18)) : 1 - smooth((T - 160) / 8))
+    stars.update(t, high > .25 || T < 8 ? 0 : burstAt && burst > .65 && T < 130 ? 1 : T > 160 ? .35 : T < 42 ? .4 : .22, Math.max(lit, ease((T - 38) / 5) * .7) * (1 - ease((T - 208) / 5)))
+    document.querySelector('.w.l').classList.toggle('slip', T > 170 && T < 189)
+    heart.update(ease((T - 90) / 12), D, camera, t, .74 + high * 2.6, 1)
+    couple.forEach((m, i) => { const up = smooth((T - (i ? 182 : 172)) / 3); m.visible = up > 0; m.scale.y = Math.max(.001, up + Math.sin(up * Math.PI) * .1); m.rotation.z = Math.sin(q * 1.6 + i * 2) * .025 })
+    pops.forEach((p, i) => { const k = T < 118 ? ease((T - (90 + i * 10)) / .6) : 0; p.s.visible = k > 0 && (T - (90 + i * 10)) < 9; if (p.s.visible) { const hh = p.h * (k + Math.sin(k * Math.PI) * .12); p.s.scale.set(hh * .826, hh, 1); const a = Math.atan2(camera.position.x - D.x, camera.position.z - D.z), side = (i % 2 ? -1 : 1) * .35; const near = Math.hypot(camera.position.x - D.x, camera.position.z - D.z) - 7; p.s.position.set(D.x + Math.sin(a) * near + Math.cos(a) * side, camera.position.y - 4.6, D.z + Math.cos(a) * near - Math.sin(a) * side) } })
 
-    say('l', T < 8 ? '' : T < 20 ? FINALE.build : T > 42 && T < 52 ? FINALE.windows : T > 80 && T < 84 ? FINALE.climb : T > 134 && !tapped ? FINALE.dot : tapped && T < tapped + 7 ? FINALE.bright : '')
-    const n = Math.min(FINALE.last.length, Math.floor((T - 167) / 3) + 1)
-    say('g', T > 167 && T < 190 ? `<b>The Alice Gazette</b>${FINALE.last.slice(0, n).join('<br>')}` : '')
-    closed = T > 194; say('h', closed ? FINALE.save : '')
+    say('l', !burstAt && T > 52 ? FINALE.tap : T < 8 ? '' : T < 20 ? FINALE.build : T > 42 && T < 52 ? FINALE.windows : T > 80 && T < 84 ? FINALE.climb : T > 146 && !tapped ? FINALE.dot : tapped && T < Math.min(168, tapped + 7) ? FINALE.bright : T > 172 && T < 186 ? FINALE.turn[T < 177 ? 0 : T < 182 ? 1 : 2] : '')
+    const n = Math.min(FINALE.last.length, Math.floor((T - 186) / 2) + 1)
+    say('g', T > 186 && T < 208 ? `<b>${FINALE.paper}</b>${FINALE.last.slice(0, n).join('<br>')}` : '')
+    closed = T > 214; say('h', closed ? FINALE.save : ''); if (closed) letter.show()
   }
 }
 function r2() { return Math.random() }

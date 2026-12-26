@@ -27,7 +27,7 @@ export default function doors() {
         const q = g.createRadialGradient(x + dw / 2, y + dh * .75, 10, x + dw / 2, y + dh / 2, dw * .8); q.addColorStop(0, '#fff0c4'); q.addColorStop(.5, '#e8b46a'); q.addColorStop(1, '#6b3218'); g.fillStyle = q; g.fillRect(x, y, dw, dh)
         if (open[i]) {
           if (k === -1) { // the matchbox
-            g.save(); g.translate(x + dw / 2, y + 86); g.rotate(-.08); g.fillStyle = '#7d1c22'; g.fillRect(-92, -50, 184, 100); g.strokeStyle = '#f2d58a'; g.lineWidth = 4; g.strokeRect(-80, -38, 160, 76); text(g, 'MATCHES', 0, 14, `36px ${F.head}`, '#f2d58a')
+            g.save(); g.translate(x + dw / 2, y + 86); g.rotate(-.08); g.fillStyle = '#7d1c22'; g.fillRect(-92, -50, 184, 100); g.strokeStyle = '#f2d58a'; g.lineWidth = 4; g.strokeRect(-80, -38, 160, 76); text(g, C.stamp, 0, 14, `36px ${F.head}`, '#f2d58a')
             g.strokeStyle = '#d9b98a'; g.lineWidth = 9; g.beginPath(); g.moveTo(60, 62); g.lineTo(150, 8); g.stroke(); g.fillStyle = '#c4232c'; g.beginPath(); g.ellipse(154, 5, 14, 10, -.5, 0, 6.3); g.fill(); g.restore()
           }
           wrap(g, s, x + dw / 2, y + (k === -1 ? 200 : 120), dw - 50, 45, `italic 39px ${F.body}`, INK)

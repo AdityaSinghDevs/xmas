@@ -1,3 +1,5 @@
+import { CROSS, W2 } from './path'
+import { radial } from './world'
 // the whole town in folded paper (real walls, gables, roofs), firs between, and the line that stays lit behind her
 import * as THREE from 'three'
 import { canvas, rng } from '../kit'
@@ -48,8 +50,8 @@ void main(){ vUv = uv; vLit = max(1. - smoothstep(uPass - .01, uPass + .01, aWhe
 const fragmentShader = `uniform sampler2D map, glow; varying vec2 vUv; varying float vLit;
 #include <fog_pars_fragment>
 void main(){ gl_FragColor = vec4(texture2D(map, vUv).rgb * vec3(.5, .55, .75) + texture2D(glow, vUv).rgb * (.1 + vLit * 1.15), 1.);
-  #include <fog_fragment>
   #include <colorspace_fragment>
+  #include <fog_fragment>
 }`
 
 export function town(scene, { curve, length, samples, art, taken, dot }) {
@@ -77,6 +79,12 @@ export function town(scene, { curve, length, samples, art, taken, dot }) {
     if (d < 7 || !open(x, z) || !free(x, z)) continue
     if (r() < .17) put(firs, `${Math.floor(r() * 4)}|${tile(x, z)}`, { x, z, h: 3.4 + r() * 2.8 })
     else home('main', x, z, 1, d, i)
+  }
+  // further out, bigger and sparser folded houses, so no edge of the town is ever in view
+  for (let gz = -900; gz < 480; gz += 11.5) for (let gx = -520; gx < 520; gx += 11) {
+    if (gx >= -250 && gx < 250 && gz >= -200 && gz < 190) continue
+    const x = gx + (r() - .5) * 4, z = gz + (r() - .5) * 3
+    if (r() > .1) home('main', x, z, 1.75, 999, 0)
   }
   // the strip beside the line belongs to the card houses; seen from the sky, small folded ones stand up in their place
   for (let i = 0; i < samples.length; i += 5) for (const side of [-4.6, 4.6]) {
@@ -118,7 +126,41 @@ export function town(scene, { curve, length, samples, art, taken, dot }) {
     fragmentShader: `uniform float uK; varying float vE; void main(){ float a = 1. - abs(vE); gl_FragColor = vec4(1., .72 + .2 * a, .32 + .4 * a, (a * a * .9 + a * .25) * uK); }` }))
   line.frustumCulled = false; scene.add(line)
 
+  // the last lighting: her name is the rail itself, a bright line with a bulb every few steps, drawn end to end
+  const tg = lg.clone(); tg.setDrawRange(0, 0)
+  const tw = { value: 2.1 }, tk = { value: 1 }, tm = line.material.clone(); tm.uniforms = { uW: tw, uK: tk }; tm.blending = THREE.NormalBlending
+  tm.fragmentShader = `uniform float uK; varying float vE; void main(){ float a = 1. - abs(vE); gl_FragColor = vec4(1., .76 + .14 * a, .02, smoothstep(0., .6, a) * uK); }`
+  const glowLine = new THREE.Mesh(tg, tm); glowLine.frustumCulled = false
+  const M = Math.ceil(length / 2.2), bp = new Float32Array(M * 3)
+  for (let i = 0; i < M; i++) { curve.getPointAt(i / M, p); bp.set([p.x, p.y + .5, p.z], i * 3) }
+  const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(bp, 3)); bg.setDrawRange(0, 0)
+  const bulbs = new THREE.Points(bg, new THREE.PointsMaterial({ map: radial('255,200,0'), size: 3.6, transparent: true, depthWrite: false, blending: THREE.NormalBlending, fog: false })); bulbs.frustumCulled = false
+  const head = new THREE.Sprite(new THREE.SpriteMaterial({ map: radial('255,220,40'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); head.scale.setScalar(13)
+  // the A's crossbar: written in the sky's light only, after the track has been traced
+  const bar = new THREE.CatmullRomCurve3(CROSS.map(q => { const [x, z] = W2(q); return new THREE.Vector3(x, .16, z) }), false, 'centripetal')
+  const C = Math.ceil(bar.getLength() / .7), cp = [], co = [], ce = [], ci = []
+  for (let i = 0; i <= C; i++) {
+    bar.getPointAt(i / C, p); const d = bar.getTangentAt(i / C)
+    for (const s of [-1, 1]) { cp.push(p.x, p.y, p.z); co.push(-d.z * s, 0, d.x * s); ce.push(s) }
+    if (i < C) { const k = i * 2; ci.push(k, k + 1, k + 2, k + 2, k + 1, k + 3) }
+  }
+  const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3)); cg.setAttribute('aOff', new THREE.Float32BufferAttribute(co, 3)); cg.setAttribute('aEdge', new THREE.Float32BufferAttribute(ce, 1)); cg.setIndex(ci); cg.setDrawRange(0, 0)
+  const crossbar = new THREE.Mesh(cg, tm); crossbar.frustumCulled = false
+  const BM = Math.ceil(bar.getLength() / 2.2), cb = new Float32Array(BM * 3)
+  for (let i = 0; i < BM; i++) { bar.getPointAt((i + .5) / BM, p); cb.set([p.x, p.y + .4, p.z], i * 3) }
+  const bbg = new THREE.BufferGeometry(); bbg.setAttribute('position', new THREE.BufferAttribute(cb, 3)); bbg.setDrawRange(0, 0)
+  const barBulbs = new THREE.Points(bbg, bulbs.material); barBulbs.frustumCulled = false
+  tm.depthTest = bulbs.material.depthTest = head.material.depthTest = false // the writing is never hidden by a roof
+  scene.add(glowLine, bulbs, head, crossbar, barBulbs)
+
   return {
+    trace(write) {
+      const k = Math.min(1, write / .88), b = Math.max(0, (write - .88) / .12) // the track first, then the crossbar
+      cg.setDrawRange(0, Math.round(b * C) * 6); bbg.setDrawRange(0, Math.round(b * BM))
+      tg.setDrawRange(0, Math.round(k * N) * 6); bg.setDrawRange(0, Math.round(k * M))
+      head.visible = write > 0 && write < 1
+      if (head.visible) (b > 0 ? bar.getPointAt(b, head.position) : curve.getPointAt(k, head.position)).y += 1
+    },
     // lit: metres of line behind her; wave: the whole-town lighting; rise: fill houses; fold: the town lying flat; width: of the lit line
     update(lit, wave, rise, fold, width, bright = 1) {
       uK.value = bright

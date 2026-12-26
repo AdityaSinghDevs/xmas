@@ -20,7 +20,7 @@ function engraving(w, h) {
 }
 export default function gazette() {
   let eng, signed = 0
-  const edition = () => { const h = new Date().getHours(); return h < 5 || h >= 21 ? 'Midnight' : h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : 'Evening' }
+  const edition = () => { const h = new Date().getHours(); return C.editions[h < 5 || h >= 21 ? 0 : h < 12 ? 1 : h < 17 ? 2 : 3] }
   return {
     dirty: true,
     tick() { if (signed && performance.now() - signed < 1500) this.dirty = true },
@@ -31,7 +31,7 @@ export default function gazette() {
       const rule = (y, h = 2) => { g.fillStyle = INK; g.fillRect(60, y, W - 120, h) }
       rule(52, 6); rule(64)
       text(g, C.masthead, W / 2, 172, `112px ${F.mast}`, INK, 'center', W - 130)
-      rule(206); text(g, `Christmas Eve, 2026   ·   ${edition()} Edition   ·   Price: one smile`, W / 2, 248, `italic 33px ${F.body}`); rule(270); rule(278, 6)
+      rule(206); text(g, `${C.dateline}   ·   ${edition()} ${C.edition}   ·   ${C.price}`, W / 2, 248, `italic 33px ${F.body}`); rule(270); rule(278, 6)
       text(g, C.headline[0], W / 2, 384, `104px ${F.head}`, RED, 'center', W - 130); text(g, C.headline[1], W / 2, 462, `64px ${F.head}`, INK, 'center', W - 130)
       text(g, C.sub, W / 2, 516, `italic 40px ${F.body}`)
       const img = art('gazette_pic'); g.lineWidth = 3; g.strokeStyle = INK

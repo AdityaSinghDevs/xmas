@@ -1,7 +1,7 @@
-// The three stops. LATER: give a shop `interior: el => Promise` (build the room inside `el`, resolve when she is done)
-// and the ride will run it instead of the doorstep moment.
+import { SHOPS as WORDS } from '../content.js'
+// The three stops: which front, where along the line (0..1), which side, and the words in the street. Interiors: rooms.js.
 export const SHOPS = [
-  { art: 'shop_post', at: .27, side: -1, title: 'The Post Office', line: 'There is a letter here with your name on it.', after: 'Keep it. I meant every word.', interior: null },
-  { art: 'shop_choc', at: .53, side: 1, title: 'The Chocolate House', line: 'One cup, already paid for.', after: 'Drink it warm.', interior: null },
-  { art: 'shop_globe', at: .78, side: -1, title: 'The Snow-Globe Maker', line: 'He keeps small days in glass.', after: 'This one is ours.', interior: null },
+  { art: 'shop_post', at: .27, side: -1, ...WORDS.post },
+  { art: 'shop_choc', at: .53, side: 1, ...WORDS.choc },
+  { art: 'shop_globe', at: .78, side: -1, ...WORDS.globe },
 ]

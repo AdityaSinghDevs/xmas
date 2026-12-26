@@ -27,7 +27,7 @@ export default function cover(open) {
     g.fillStyle = '#a5141e'; g.beginPath(); g.ellipse(x, y, 38, 34, 0, 0, 6.3); g.fill(); g.strokeStyle = '#f2d58a'; g.lineWidth = 3; g.stroke()
     if (!done) { // a luggage tag on the tail says which way
       g.translate(tx, ty + 6); g.rotate(.12 + Math.sin(performance.now() / 420) * .05 * (1 - p)); g.fillStyle = '#efe3c6'; g.beginPath(); g.moveTo(-18, 0); g.lineTo(18, 0); g.lineTo(58, 34); g.lineTo(58, 118); g.lineTo(-58, 118); g.lineTo(-58, 34); g.closePath(); g.fill()
-      text(g, 'PULL', 0, 72, `46px ${F.head}`, '#9c2020'); text(g, '▼', 0, 108, `34px ${F.body}`, '#9c2020')
+      text(g, COVER.pull, 0, 72, `46px ${F.head}`, '#9c2020'); text(g, '▼', 0, 108, `34px ${F.body}`, '#9c2020')
     }
     g.restore()
   }
@@ -39,7 +39,7 @@ export default function cover(open) {
     draw(g) {
       g.drawImage(cloth, 0, 0); g.strokeStyle = foil(g, 0, 0, W, H); g.lineWidth = 9; g.strokeRect(52, 52, W - 104, H - 104); g.lineWidth = 2.5; g.strokeRect(78, 78, W - 156, H - 156)
       for (const [x, y] of [[78, 78], [W - 78, 78], [78, H - 78], [W - 78, H - 78]]) { g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillStyle = '#571019'; g.fillRect(-30, -30, 60, 60); g.strokeRect(-30, -30, 60, 60); g.strokeRect(-14, -14, 28, 28); g.restore() }
-      text(g, 'A Christmas', W / 2, 330, `150px ${F.mast}`, foil(g, 180, 200, 840, 360), 'center', 860); text(g, 'Book', W / 2, 490, `150px ${F.mast}`, foil(g, 300, 380, 720, 500))
+      text(g, COVER.title[0], W / 2, 330, `150px ${F.mast}`, foil(g, 180, 200, 840, 360), 'center', 860); text(g, COVER.title[1], W / 2, 490, `150px ${F.mast}`, foil(g, 300, 380, 720, 500))
       text(g, COVER.for, W / 2, 640, `italic 52px ${F.body}`, '#e2c98f'); text(g, NAME, W / 2, 830, `190px ${F.hand}`, foil(g, 260, 680, 760, 860))
       ribbon(g)
     },

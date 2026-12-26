@@ -1,6 +1,8 @@
 # HANDOFF: read this first (new chat)
 
-**Current work list: docs/FIXES.md (phases A-I). A-C done, D written (unrun). Next: E.**
+**NEXT WORK: docs/TREE_PLAN.md (tree tour rebuild T1-T7, his review 26 Dec; wins for the finale). Start at T1.**
+
+**Current work list: docs/FIXES.md (phases A-I). A-H built; next is I, the real phone (sections 14-17).**
 Current build: r18 (25 Dec 2026). **For the tour, museum, tree and finale, docs/TOUR_PLAN.pdf wins over this file.**
 TOUR_PLAN phases 1-3 were built (sections 8-10); FIXES supersedes its order. **This file is the source of truth.** Where MASTER.md, PLAYBOOK.md or ART_LIST.md disagree, this wins.
 Read this, then open ONLY the files your task touches (section 5). Do not read the whole project.
@@ -210,3 +212,134 @@ Not done: tap a light to revisit (needs the places). Next: Phase 3 (museum), nee
   the train, town wave from the tree at cue 40-152. 760 fir cards and flat roof quads removed; cards fold instead of vanishing;
   horizon ring sinks instead of blinking off. Name: his handwriting lights stay over the ribbon (rail alone reads wrong at the c).
   Per Aditya, B and C count as done (they were also never built). Next: run it on a phone, fix, then E.
+
+## 11. Phase E (25 Dec). Package installs blocked: syntax-checked ONLY, never built or seen
+- E1 done: 2600 gold flakes circle (T 6-14), gather into the tree shape (T 14-26), tree grows out (T 24-42). Camera further
+  back before T 118, which also removes a jump there. Pop-ups placed relative to the camera.
+- Next: E2 (3D ornaments, candles, fairy lights), E3 (tree bursts into birds).
+- E2 done: src/ride/ornament.js = 3D baubles/bells (lathed from her art), cane, bow, star, brass candles, fairy-light wires (her count and colour).
+- E3 done: at T 62-88 the tree breaks into 240 robins from its own boughs while the camera pulls out and circles; they fly
+  home and the candles light. Replaces the old robins at T 163. Pop-ups now start at T 90.
+- E is written, NOT verified. Next: build it (`npm i && npm run dev`, ?finale=seconds after peak, F at T 8-40 is 5-32 s,
+  T 62-88 about 43-59 s), fix what shows, then F.
+
+## 12. 25 Dec, after r18
+- Aditya counts A-E as done. `npm ci` + `vite build` pass (compile check only, to a temp folder; nothing run or seen).
+- Before F: study the OLD site's source (lily assembly, camera tour, zoom smoothness, glitter, butterflies). He wants the
+  new grand finale at that standard. Waiting for him to attach it.
+
+## 13. Finale standard, from the OLD site's source (read 25 Dec, not run). Use for F; no need to reopen it.
+Source zip: alsu-clean-copy (growthTimeline.js, CameraController.jsx, Tour.jsx, Glitter.jsx, shaders/wordShaders.js).
+- ASSEMBLY: one 30 s gsap timeline drives object AND camera. Overlapping sine.inOut tweens (stem 1-14.5, leaves 4.5-16,
+  bloom 14-24, sway 22-26); camera circles az 32->236 deg, radius 4.2->13, follows the growing tip, then releases it.
+- CAMERA: one centripetal Catmull-Rom for position and one for look-at. Quintic ease per leg; midpoints pushed outward
+  (2.2) so it arcs; first leg carries the free orbit's velocity; holds still creep (f += 0.06); up-vector eased per leg.
+- RHYTHM: glide 3.5 s / rest 2.5 s, longer on memories; pull-back 5 s + 3 s hold; 20 hops speeding 0.55->0.25 s.
+- IGNITION: pull out 3.5 s while spinning, 2.5 s before the first light, then 7 s of each piece lighting at its own random
+  threshold with a white flash; lit stays lit; spin eases out, then "tap". No hard cuts (he had them removed).
+- GLITTER: 1600, additive 4-point stars + short streaks, twinkle, burst ease-out then drift up, 3.2-5.8 s lives,
+  builds over 3 s from slow to storm.
+- TRANSFORMATION: each piece leaves on its own delay and arc (sin(pi*e)) into a flapping flight; 30% fly off screen and
+  return; 3 hero ones swoop at the camera, 4 s apart, 6.2 s each, slower beat; 9 s aloft, then all fly home.
+- POLISH: bloom threshold .86, intensity .35, breathing on the beat; vignette .6; FOV eases slightly; final orbit + sway.
+
+## 14. 26 Dec: E built, run and fixed (supersedes section 11's "not verified")
+- Fixed: her ornaments/candles/fairy lights were buried in the boughs (now outside, larger, lit from the time the tree
+  completes, her side turns with the camera); lone candle stands on the snow; gold flies as three revolving ribbons; front
+  houses face the camera and lie down instead of showing as black edges; ride-to-tree handover no longer whips round
+  (quaternion turn over 10 s); wider pull-back and bigger robins; smaller photo/wish pop-ups.
+- Checked: headless stills at 390x844 (F 3-62) and 1440x900 (F 17, 40, 48); camera step scan F 0-92, no jumps.
+- Untested: motion by eye, frame rate, real phone, song timing by ear, a full run from the ride into the finale.
+- Next: F (name with depth, wider ending). Seen for F: the climb to the name is quick (about 40 units per half second).
+
+## 15. 26 Dec: Phase F built and checked (xmas_v28)
+- Name: src/ride/letters.js = raised gilt paper letters over LIGHTS strokes, written T 126-144 (cue time) with a red raised
+  heart round the tree on tap; lit rail dims under them. Climb T 118-140 (quintic), angled view with slow sway.
+  Tap window is now T 146-160 (auto 150). Town extends to x +-520, z -900..480 (sparser, bigger houses outside).
+  Fixed town shader fog order (far houses were paler than the ground).
+- Ending: camera much further back, lens shift lifts the scene above the Gazette, dolls larger, stand up like pop-ups and
+  stay to the end; landscape puts the Gazette at the right.
+- Checked: headless stills 390x844 (F 76-146) and 1440x900 (F 100, 135); camera step scan F 6-150, no jumps.
+- Untested: motion by eye, frame rate (town is now about twice the instances), real phone, song timing, postcard save.
+- Next: G (shop interiors), then H, I.
+
+## 16. 26 Dec: Phase G built and checked (xmas_v29)
+- src/ride/rooms.js: each shop front parts like theatre doors onto a 3D room (art int_*, people_*); camera glides in and
+  back out. 3 steps each, by tap (drag also shakes), auto after 6 s; leaves 7 s after the last. Choc: two cups, steam heart.
+  Globe: tree, robin, lily. Post: postmark, wax seal, envelope lifts to her. Words: ROOMS in content.js (placeholders).
+- LETTER in content.js is empty. If Aditya gives his letter (one line per entry), it unfolds at the last step (NOT seen).
+- Stops now cost about 30 s; train pacing allows for it. Dev: ?shop=0|1|2. Shop approaches are kept clear of houses.
+- Checked: headless 390x844 and 1440x900 stills, all three entered, played, left. Untested: motion by eye, drag-to-shake,
+  auto-advance, sound, real phone, full ride pacing with three visits.
+- Next: H (people, snowmen, elves, skaters, Santa), then I.
+
+## 17. 26 Dec: Phase H built and checked (xmas_v30)
+- src/ride/life.js: about 40 small scenes along the line (runners with two snowball smacks, elves' light swag to tap or it
+  lights at 12 ahead, snowman tipping his head, skaters on a pond, carollers). Jointed puppets at 12 fps; each pops up at
+  30 ahead and stays. Train eases off near them (not when behind the song). Folded away in the finale.
+  Puppet parts: tools/cut_puppets.py (child_, skater_, snowman_p_ from the sheets already in public/art).
+- src/ride/santa.js: 3D sleigh and five reindeer. Flies about every 34 s on the ride (after the museum), and twice in the finale.
+- Dev: ?hold freezes the engine for stills, ?santa=0..1 freezes a flight. No shots tool change.
+- Checked: headless stills 390x844 (all five scenes, tap-to-light, Santa on ride and finale, shop still opens) and 1440x900
+  (two). `vite build` passes. NOT checked: motion by eye, sound, frame rate, real phone, a full run (arrival on the peak
+  with the slow-downs).
+- Seen, not changed (D/F): around her tree and in the last shot the ground is bare where the town is folded away.
+- Next: I (real phone). Open from TOUR_PLAN: her letter back to him (not built), his letter in LETTER, tap a tree light to revisit.
+
+## 18. 26 Dec: his desktop review fixes (xmas_v31)
+- Her doll no longer hidden at the station (no lamps/props at d 52-74). Second station where the line ends (train stops 13 short).
+- Name: the gilt letters (letters.js, now only the heart) are gone. The rail itself lights end to end with bulbs, T 126-144
+  (town.js trace). The A has no crossbar because the track has none. Supersedes section 15's name.
+- Santa: one fly-past, then chimney (src/ride/santaplay.js, stuck then pops through) and gift drop in turn, 30 s apart.
+  Train eases to 3.2 during the chimney. Finale has one pass only, dropping gifts. Dev: ?chimney=0..1, ?gifts=0..1 (with ?hold).
+- Street scenes are hidden while she is inside a shop (skaters showed in the Chocolate House).
+- Checked: 390x844 headless stills, vite build. NOT checked: motion, chimney/gift timing in a live run, finale gifts, laptop,
+  arrival on the song peak with the new end stop.
+- Next (his words): tree tour, stop-motion animation fixes, some dialogues, then "one more thing" (not told yet).
+  Also owed: a doc mapping his review additions; all editable wording in content.js.
+
+## 19. 26 Dec: crossbar and wording (xmas_v32)
+- Finale name: a stronger light traces the whole lit rail, then writes the A's crossbar (CROSS; supersedes "no crossbar" above).
+- All wording she reads is now in src/content.js (incl. SHOPS, POSTMARK, TAB_TITLE). PHOTOS/CAPTIONS are there too.
+- Checked: 390x844 stills (name, cover, Gazette), vite build. Not checked: the drawing in motion, shop signs, postcard.
+
+## 20. 26 Dec: story plan and clouds (xmas_v33)
+- **docs/STORY.md is the approved story and build order.** It adds to the old "never mention last year" rule: still never name it.
+- Built: torn-paper speech clouds (src/ride/clouds.js, words CLOUDS in content.js): train creeps at .9, view leans, tap moves on,
+  3.2 s a line; no new Santa while one is up; pacing allows for them.
+- Checked: 390x844 stills of three clouds, vite build. NOT checked: motion, tap, two-line hand-over, laptop, arrival on the peak.
+- Next: shop/Post Office/book lines, the turn, envelope with chibi.png (his upload, not yet in the project), then tree tour
+  and animation fixes.
+
+## 21. 26 Dec: story lines, the turn, the envelope (xmas_v34)
+- Lines: cocoa handover slip, Chocolate House first line, Post Office last line (content.js).
+- Finale (cue T): rail trace undraws 160-168; her doll 172 (light drifts from the tree), townspeople 174 (life.js crowd),
+  turn lines 172-186 (FINALE.turn), his doll 182, "FOUND" column 186-208, fold 208, closed 214.
+- Envelope (src/ride/envelope.js, ENVELOPE in content.js): appears at 214, seal plays public/art/us_1..5.webp (pink hearts removed).
+- Checked: 390x844 stills of the turn, column, envelope, opened frame 5; frames viewed as files. NOT checked: motion, the
+  frame timing, saving a frame by long-press, laptop, song length against the longer ending, real phone.
+- Next: tree tour, stop-motion animation fixes. STORY.md items 1-12 are in (museum captions still placeholders).
+
+## 22. 26 Dec: tree tour plan (xmas_v35, docs only)
+- Studied alsu-clean-copy source and v34 finale stills. Wrote docs/TREE_PLAN.md. No code changed. Next: T1.
+
+## 23. 26 Dec: TREE_PLAN built, first pass (xmas_v36)
+- ride/fx.js: finale bloom + vignette, camPath (smooth camera round the tree), pink heart. letters.js now unused.
+- Finale has its own clock (rate eases, creeps at cue 60); CUES unused. Birds only on her tap (cue > 44). Song loops while waiting.
+- Boughs spiral in, ornaments smaller, light pool, birds in 3 sizes + 3 hero passes, yellow name, lantern man art on the ride.
+- Dev: ?finale=seconds (add &notap for the waiting state).
+- Checked: 390x844 headless stills, vite build. NOT checked: motion, the tap itself, laptop, ending/turn after these changes, phone frame rate with bloom.
+- Still open from TREE_PLAN: reflection, star-shaped glitter with streaks, ornaments arriving one by one + piece-by-piece ignition,
+  taller trunk/garland/parcels, bird trails, calmer town behind the name, turn lines on a paper slip, speed-change scan, T7.
+
+## 24. 26 Dec: rest of TREE_PLAN (xmas_v37)
+- Added: star sparks with streaks + candle glints on the snow (fx.js starfall), ornaments drop in one by one, gold garland,
+  robin trails, darker town under the name, turn lines on a paper slip, softer glow at the end, heart stays to the end.
+- Checked: stills 390x844 (tap fires birds, build, turn, ending) and 1440x900 (tree); camPath speed scan smooth. The heart-to-end
+  change is built only. NOT checked: motion, sparks at real frame rate, phone, sound.
+- Not done: true mirror reflection (glints instead), taller trunk, snow drift and parcels (need art), T7 real phone.
+
+## 25. 26 Dec: his art under the tree (xmas_v38)
+- art_raw/sheet_parcels.png -> parcels_1..5; art_raw/snow_drift.png -> lace skirt (two, laid flat). 11 parcels pop in during the build.
+- Checked: stills 390x844 (tree, ending with heart) and 1440x900 (tree). NOT checked: motion, real phone, sound.
+- Left: T7 real phone run; taller trunk and true reflection not done.

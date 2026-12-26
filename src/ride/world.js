@@ -4,6 +4,7 @@ import { canvas, blur, rng } from '../kit'
 import { doll } from '../pages/dolls'
 import { DOT, W2, K, START, rail } from './path'
 import { town } from './town'
+import { kit3d } from './ornament'
 
 const load = n => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `art/${n}.webp` })
 export const tex = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t }
@@ -23,7 +24,7 @@ const seq = (p, n) => Array.from({ length: n }, (_, i) => `${p}_${i + 1}`)
 
 export async function world(scene, shops) {
   const names = [...seq('houses', 4), ...seq('houses2', 4), ...seq('trees', 4), ...seq('street', 6), ...seq('skyline', 2), ...seq('landmarks', 4), ...seq('lantern', 3), ...seq('snowflakes', 8), ...seq('steam', 5), ...seq('ornaments', 12),
-    'sky', 'snow', 'wood', 'bark', 'gold', 'station', 'engine', 'shop_post', 'shop_choc', 'shop_globe', 'fir_branch', 'fir_branch_snow', 'tex_bark', 'lily', ...seq('candles', 3), ...seq('flames', 4), ...seq('robin', 4), 'goldleaf_1', 'topper', 'palm']
+    'sky', 'snow', 'wood', 'bark', 'gold', 'station', 'engine', 'shop_post', 'shop_choc', 'shop_globe', 'fir_branch', 'fir_branch_snow', 'tex_bark', 'lily', ...seq('candles', 3), ...seq('flames', 4), ...seq('robin', 4), 'goldleaf_1', 'topper', 'palm', 'snow_drift', ...seq('parcels', 5)]
   const art = Object.fromEntries(await Promise.all(names.map(async n => [n, await load(n)])))
   const r = rng(19), mats = {}, cards = [], glows = [], sway = []
 
@@ -60,7 +61,7 @@ export async function world(scene, shops) {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), new THREE.MeshBasicMaterial({ map: sm, color: '#56688f' })); ground.rotation.x = -Math.PI / 2; ground.renderOrder = -3; scene.add(ground)
   const sky = new THREE.Mesh(unit, new THREE.MeshBasicMaterial({ map: tex(copy(art.sky)), fog: false, depthWrite: false, depthTest: false })); sky.renderOrder = -4; scene.add(sky)
 
-  const night = new THREE.Mesh(ground.geometry, new THREE.MeshBasicMaterial({ color: '#1c2744', transparent: true, depthWrite: false, fog: false })); night.rotation.x = -Math.PI / 2; night.position.y = .015; night.renderOrder = -2; night.visible = false; scene.add(night)
+  const night = new THREE.Mesh(ground.geometry, new THREE.MeshBasicMaterial({ color: '#1c2744', transparent: true, depthWrite: false })); night.rotation.x = -Math.PI / 2; night.position.y = .015; night.renderOrder = -2; night.visible = false; scene.add(night)
 
   // rail: instanced sleepers and two brass rails
   const plank = canvas(512, 96), pc = plank.getContext('2d')
@@ -104,16 +105,19 @@ export async function world(scene, shops) {
       if (turned > .45 || at(d).y > .05 || at(d + 9).y > .3) continue
       for (const side of [s.side, -s.side]) for (const off of [4.6, 5.5, 6.5]) for (const ahead of [9, 11]) {
         const p = at(d + ahead, side * off)
-        if (near(p.x, p.z) > half + .6) { found = { d, p, side }; break search }
+        const back = at(d + ahead, side * (off + 3.6))
+        if (near(p.x, p.z) > half + .6 && near(back.x, back.z) > 5) { found = { d, p, side }; break search }
       }
     }
     const { d, p, side } = found || { d: s.at * length, p: at(s.at * length + 9, s.side * 6), side: s.side }, eye = at(d), c = card(s.art, p.x, p.z, 4.6, facing(p.x, p.z, eye.x, eye.z))
-    taken.push([p.x, p.z, Math.max(5.5, half + 2)]); return { ...s, d, side, card: c, pos: p, half, found: !!found }
+    taken.push([p.x, p.z, Math.max(5.5, half + 2)]); for (const k of [4, 8]) { const m = at(d + k, side * 3.6); taken.push([m.x, m.z, 3.2]) } const bx = p.x - eye.x, bz = p.z - eye.z, bl = Math.hypot(bx, bz); taken.push([p.x + bx / bl * 4, p.z + bz / bl * 4, 4.5]); return { ...s, d, side, card: c, pos: p, half, found: !!found }
   })
   const free = (x, z, clear) => near(x, z) > clear && taken.every(([a, b, d]) => Math.hypot(x - a, z - b) > d)
   // the station spans the line (it passes between the middle columns, under the lamps); the engine waits beside it
   { const p = at(START + 12), from = at(START), c = card('station', p.x, p.z, 5.6, facing(p.x, p.z, from.x, from.z)); c.arch = true; taken.push([p.x, p.z, 8])
     const off = wide('engine', 2.2) / 2 + 1.3, e = at(START + 22, -off); card('engine', e.x, e.z, 2.2, facing(e.x, e.z, from.x, from.z)); taken.push([e.x, e.z, 3]) }
+  // and one more where the line ends
+  { const p = at(length - 1), from = at(length - 14), c = card('station', p.x, p.z, 5.6, facing(p.x, p.z, from.x, from.z)); c.arch = true; taken.push([p.x, p.z, 8]) }
   const houses = ['houses_1', 'houses2_2', 'houses_3', 'houses2_4', 'houses_2', 'houses2_1', 'houses_4', 'houses2_3']
   let h = 0
   for (let d = 6; d < length; d += 3.3) for (const side of [-1, 1]) {
@@ -124,7 +128,7 @@ export async function world(scene, shops) {
     card(name, p.x, p.z, tall ? 5.6 : 4.1, facing(p.x, p.z, eye.x, eye.z) * 1); taken.push([p.x, p.z, 2.6]); 
     const q = at(d, side * 1.9); glows.push({ m: lay(pool, q.x, q.z, 3.4, 3.4, { blending: THREE.AdditiveBlending, opacity: .5 }), x: p.x, z: p.z, o: .5 })
   }
-  const inView = d => stops.some(s => d > s.d - 1 && d < s.d + 9)
+  const inView = d => (d > 52 && d < 74) || stops.some(s => d > s.d - 1 && d < s.d + 9)
   const byShop = p => stops.some(s => s.pos.distanceTo(p) < 8)
   for (let d = 4, i = 0; d < length; d += 9, i++) {
     const side = i % 2 ? 1 : -1, p = at(d, side * 1.8)
@@ -182,62 +186,89 @@ export async function world(scene, shops) {
       // every 4th is a snowy outer bough; a third are short dark inner ones that hide the trunk
       const top = i % 4 === 0, core = !top && i % 3 === 0, f = i / N, tier = Math.floor(f * 16) / 16
       const y = .9 + Math.pow(f * .5 + tier * .5, 1.1) * 10.2 + (r() - .5) * .35, a = i * 2.39996, len = R(y) * (core ? .55 : .8 + r() * .35)
-      items.push({ y: top ? y + .12 : y, a, len: top ? len * .96 : len, tier, top, droop: .22 + r() * .3, roll: (r() - .5) * 1.7 })
+      items.push({ y: top ? y + .12 : y, a, len: top ? len * .96 : len, tier, top, d: r() * .25, droop: .22 + r() * .3, roll: (r() - .5) * 1.7 })
       needles.setColorAt(i, new THREE.Color().setRGB(.22, .5, .46).multiplyScalar(core ? .3 + r() * .2 : .6 + r() * .8))
     }
     needles.frustumCulled = false; g.add(needles)
     const q = new THREE.Object3D(); q.rotation.order = 'YZX'
     const piece = (name, size) => { const img = art[name]; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex(copy(img)), transparent: true, alphaTest: .3 })); s.scale.set(size * img.width / img.height, size, 1); g.add(s); return s }
+    const deck = kit3d(art, new THREE.SpriteMaterial({ map: radial('255,255,255'), blending: THREE.AdditiveBlending, depthWrite: false }))
     const deco = cfg.items.concat(extra).map((it, i) => {
-      const star = it.k === 12, y = star ? 11.5 : 2.4 + it.v * 7.6, a = it.u * 1.35 + (i % 3 === 2 ? Math.PI : 0), rr = star ? 0 : R(y) * 1.12
-      const s = piece(star ? (art.topper ? 'topper' : 'ornaments_1') : 'ornaments_' + (it.k + 1), star ? 1.3 : .75); s.position.set(Math.sin(a) * rr, y - (star ? 0 : .4), Math.cos(a) * rr); return { s, base: s.scale.clone(), f: i / (cfg.items.length + extra.length) }
+      const star = it.k === 12, y = star ? 11.3 : 2.4 + it.v * 7.6, a = it.u * 1.35 + (i % 3 === 2 ? Math.PI : 0), rr = star ? 0 : R(y) * 1.36 + .25
+      const s = star ? deck.star(2.3) : deck.ornament(it.k, 1.12); s.position.set(Math.sin(a) * rr, y - (star ? 0 : .4), Math.cos(a) * rr); s.rotation.y = a; g.add(s); return { s, y: s.position.y, base: s.scale.clone(), f: star ? 1 : i / (cfg.items.length + extra.length) }
     })
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(22, 22), new THREE.MeshBasicMaterial({ map: radial('255,165,70'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); pool.rotation.x = -Math.PI / 2; pool.position.y = .08; g.add(pool)
+    const gp = new Float32Array(420 * 3); for (let i = 0; i < 420; i++) { const f = i / 420, y = 2.2 + f * 8, a = f * 6.283 * 4.5, rr = R(y) * 1.3 + .1; gp.set([Math.sin(a) * rr, y - Math.abs(Math.sin(f * 110)) * .14, Math.cos(a) * rr], i * 3) }
+    const garland = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(gp, 3)), new THREE.PointsMaterial({ map: radial('255,205,90'), size: .24, transparent: true, depthWrite: false })); g.add(garland)
+    const tp = new Float32Array(720 * 3), trails = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(tp, 3)), new THREE.PointsMaterial({ map: radial('255,196,110'), size: .5, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .7 })); trails.frustumCulled = false; g.add(trails)
+    // under the tree: her snow and holly laid out as a lace skirt, and the parcels arriving one by one
+    for (const z of [2.3, -2.3]) { const im = art.snow_drift, m = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 11.5 * im.height / im.width), new THREE.MeshBasicMaterial({ map: tex(copy(im)), color: '#b9b6b4', alphaTest: .4 })); m.rotation.x = -Math.PI / 2; if (z < 0) m.rotation.z = Math.PI; m.position.set(0, z > 0 ? .12 : .1, z); g.add(m) }
+    const gifts = Array.from({ length: 11 }, (_, i) => { const s = piece('parcels_' + (1 + i % 5), 1), a = i * .571 + .25, rr = 3.7 + (i % 3) * .65, k = 1.25 + (i % 4) * .2; s.center.set(.5, .06); s.position.set(Math.sin(a) * rr, .15, Math.cos(a) * rr); s.material.color.setScalar(.85); return { s, base: s.scale.clone().multiplyScalar(k), f: i / 11 } })
     const cols = [['#ffc450', '#ff5a46', '#fff0c8'], ['#ffcd5a'], ['#78beff', '#e1f0ff'], ['#ff78aa', '#ffc8dc'], ['#ff463c', '#50dc78', '#5a96ff', '#ffd246']][cfg.hue || 0]
-    const spot = radial('255,255,255'), bulbs = []
-    for (let i = 0; i < 90; i++) { const f = i / 90, y = 1.3 + f * 9.6, a = f * Math.PI * 14, s = new THREE.Sprite(new THREE.SpriteMaterial({ map: spot, color: cols[i % cols.length], blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 })); s.position.set(Math.sin(a) * R(y) * 1.15, y - .25, Math.cos(a) * R(y) * 1.15); s.scale.setScalar(.8); g.add(s); bulbs.push(s) }
-    const gold = new Float32Array(900 * 3), seed = Array.from({ length: 900 }, () => [r() * 6.3, r(), r()])
+    const fairy = deck.lights(cfg.lamps ?? 2, cols, R, radial('255,255,255')); g.add(fairy.group)
+    // glitter: circles the whole square, then draws in to the shape of her tree
+    const G = 2600, gold = new Float32Array(G * 3), seed = Array.from({ length: G }, (_, i) => { const f = 1 - Math.sqrt(r()), k = r(), j = () => r() + r() - 1; return { a: (i % 3) * 2.094 + k * 3.4 + j() * .16, y: .9 + f * 10.4, b: .55 + r() * .6, far: 7.5 + k * 4 + j() * .9, high: .8 + k * 8.5 + j() * .7, v: .5 + r() * .07, d: r() * .45 } })
     const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(gold, 3))
-    const leaf = copy(art.goldleaf_1, 64, 64)
-    const dust = new THREE.Points(gg, new THREE.PointsMaterial({ map: tex(leaf), alphaTest: .3, size: .2, color: '#ffe3a0', transparent: true, depthWrite: false })); dust.frustumCulled = false; g.add(dust)
+    const dust = new THREE.Points(gg, new THREE.PointsMaterial({ map: tex(copy(art.goldleaf_1, 64, 64)), size: .3, color: '#ffd98a', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); dust.frustumCulled = false; dust.visible = false; g.add(dust)
+    const bloom = new THREE.Points(gg, new THREE.PointsMaterial({ map: radial('255,190,90'), size: .95, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); bloom.frustumCulled = false; dust.add(bloom)
     const ease = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v) }
     const aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: radial('255,180,80'), blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 })); aura.position.y = 5.5; aura.scale.set(15, 17, 1); aura.renderOrder = -1; g.add(aura)
     // clip-on candles with stop-motion flames, one paper lily, and the robins that become the candlelight
-    const lone = piece('candles_1', 2.4), loneF = piece('flames_1', 1.1); lone.position.set(0, 3.4, 2.5); loneF.position.set(0, 5, 2.5)
-    const candles = Array.from({ length: 22 }, (_, i) => { const y = 2 + (i / 22) * 7.6, a = i * 2.39996, rr = R(y) * 1.14, c = piece('candles_' + (1 + i % 3), .7), fl = piece('flames_' + (1 + i % 4), .38); c.position.set(Math.sin(a) * rr, y - .3, Math.cos(a) * rr); fl.position.copy(c.position).y += .46; return { c, fl } })
+    const candle = n => { const c = deck.candle(n); g.add(c); return c }
+    const lone = candle(1), loneF = piece('flames_1', 1.1); lone.scale.setScalar(3.2); lone.position.set(0, 1.15, 2.5); loneF.position.set(0, 2.75, 2.5)
+    const candles = Array.from({ length: 22 }, (_, i) => { const y = 2 + (i / 22) * 7.6, a = i * 2.39996, rr = R(y) * 1.3 + .2, c = candle(i), fl = piece('flames_' + (1 + i % 4), .6); c.position.set(Math.sin(a) * rr, y - .3, Math.cos(a) * rr); c.rotation.y = a; c.scale.setScalar(1.6); fl.position.copy(c.position).y += .76; return { c, fl } })
     const lily = piece('lily', 1.1); lily.position.set(-R(3.2) * .7, 3, R(3.2) * .85)
     const maps = [false, true].map(flip => [1, 2, 4, 2].map(n => { const m = tex(copy(art['robin_' + n])); if (flip) { m.repeat.x = -1; m.offset.x = 1 } return m }))
-    const birds = Array.from({ length: 36 }, (_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: maps[0][0], alphaTest: .3 })); s.visible = false; g.add(s); return { s, a: i * 2.39996, to: candles[i % 22].fl.position, d: (i % 9) / 40 } })
+    const birds = Array.from({ length: 240 }, (_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: maps[0][0], alphaTest: .3 })); s.visible = false; g.add(s); return { s, it: items[i * 5] } })
+    // the burst: b 0..1. `out` is how far one bough has left the tree, `gone` the same for everything hung on it
+    let b = 0, was = 0
+    const out = d => ease((b - d) / .18) * (1 - ease((b - .68 - d * .5) / .18))
     const flames = candles.slice(0, 4).map(c => c.fl.material.map)
     let grown = -1
     return {
       group: g,
+      // show: 0..1 opacity, gather: 0 = wide circle round the place, 1 = tree shape
+      glitter(show, gather, t) {
+        dust.visible = show > 0; if (!dust.visible) return
+        dust.material.opacity = show; bloom.material.opacity = show * .22
+        seed.forEach((s, i) => { const k = ease((gather - s.d) / .55), a = s.a + t * s.v * (1 + k * 1.6), rr = s.far + (R(s.y) * s.b - s.far) * k
+          gold.set([Math.sin(a) * rr, s.high + (s.y - s.high) * k + Math.sin(t * 2 + s.a * 7) * .25 * (1 - k), Math.cos(a) * rr], i * 3) })
+        gg.attributes.position.needsUpdate = true
+      },
       grow(p, t) {
         lone.visible = loneF.visible = p < .15
         loneF.material.map = flames[Math.floor(t * 10) % 4]
         lily.visible = p > .5
         candles.forEach((c, i) => c.c.visible = p > .75 + i / 100)
-        dust.visible = p > 0 && p < 1
-        if (dust.visible) { seed.forEach(([a, b, c], i) => { const k = (c + t * .12) % 1, y = k * 11 * Math.min(1, p * 1.5), rr = R(Math.max(1, y)) * (.6 + b) + (1 - k) * 2 * b; gold.set([Math.sin(a + t * (1 + b)) * rr, y, Math.cos(a + t * (1 + b)) * rr], i * 3) }); gg.attributes.position.needsUpdate = true }
-        if (p === grown) return
-        grown = p; const front = Math.max(0, Math.min(1, (p - .12) / .68)); trunk.visible = front > 0; trunk.scale.y = Math.max(.001, .9 * front); trunk.position.y = 5.5 * trunk.scale.y // never ahead of the boughs
+        if (p === grown && b === was) return
+        grown = p; was = b; gifts.forEach(d => { const k = ease((p - .55 - d.f * .4) * 12); d.s.visible = k > 0; d.s.scale.copy(d.base).multiplyScalar(k * (1 + .2 * Math.sin(k * Math.PI))) }); const gone = ease((b - .04) / .16) * (1 - ease((b - .74) / .18))
+        trunk.scale.x = trunk.scale.z = 1 - gone; lily.scale.setScalar(1.1 * (1 - gone)); fairy.group.scale.set(1 - gone, 1, 1 - gone); candles.forEach(c => c.c.scale.setScalar(1.6 * (1 - gone))); const front = Math.max(0, Math.min(1, (p - .12) / .68)); trunk.visible = front > 0; trunk.scale.y = Math.max(.001, .9 * front); trunk.position.y = 5.5 * trunk.scale.y // never ahead of the boughs
         let m = 0, n = 0
         items.forEach(it => { const x = Math.max(0, Math.min(1, (p - it.tier * .68) * 5)), k = x && 1 + 2.7 * (x - 1) ** 3 + 1.7 * (x - 1) ** 2 // unfurl with overshoot
-          q.position.set(Math.sin(it.a) * .1, it.y, Math.cos(it.a) * .1); q.rotation.set(it.roll, it.a + Math.PI / 2, -it.droop - (1 - Math.min(1, k)) * 1.2); q.scale.setScalar(Math.max(.001, it.len * 1.15 * k)); q.updateMatrix(); it.top ? tips.setMatrixAt(m++, q.matrix) : needles.setMatrixAt(n++, q.matrix) })
+          const far = (1 - ease(x)) ** 1.5, turn = it.a + far * 3.5, reach = .1 + far * (6 + it.d * 30); q.position.set(Math.sin(turn) * reach, it.y + far * (4 - it.d * 20), Math.cos(turn) * reach); q.rotation.set(it.roll, it.a + Math.PI / 2, -it.droop - (1 - Math.min(1, k)) * 1.2); q.scale.setScalar(Math.max(.001, it.len * 1.15 * k * (1 - out(it.d)))); q.updateMatrix(); it.top ? tips.setMatrixAt(m++, q.matrix) : needles.setMatrixAt(n++, q.matrix) })
         needles.count = n; tips.instanceMatrix.needsUpdate = true
         needles.instanceMatrix.needsUpdate = true
-        deco.forEach(d => { const k = ease((p - .7 - d.f * .25) * 14); d.s.visible = k > 0; d.s.scale.copy(d.base).multiplyScalar(k * (1 + .25 * Math.sin(k * Math.PI))) })
+        fairy.group.visible = p > .8 && gone < .98
+        deco.forEach(d => { const k = ease((p - .5 - d.f * .44) * 16); d.s.visible = k > 0; d.s.position.y = d.y + (1 - k) * 3.5; d.s.scale.copy(d.base).multiplyScalar(k * (1 + .25 * Math.sin(k * Math.PI)) * (1 - gone)) })
       },
-      // b: 0..1, the robins burst out, sweep past the viewer, circle, and settle where the flames then catch
-      robins(b, t, cam) {
-        const c = g.worldToLocal(cam.position.clone()), f = Math.floor(t * 12)
-        birds.forEach((r, i) => { const k = Math.max(0, Math.min(1, (b - r.d) / .75)); r.s.visible = k > 0 && k < 1; if (!r.s.visible) return
-          const out = Math.sin(k * Math.PI), a = r.a + k * 7, rad = out * (7 + i % 5 * 2)
-          r.s.position.set(Math.sin(a) * rad, r.to.y + out * (i % 7 - 2), Math.cos(a) * rad).addScaledVector(r.to, 1 - out); r.s.position.y -= r.to.y * (1 - out)
-          if (i % 6 === 0) r.s.position.lerp(c, out * .75)
-          r.s.material.map = maps[Math.cos(a - Math.atan2(c.x, c.z)) < 0 ? 1 : 0][(f + i) % 4]; r.s.scale.set(1.2, .95, 1) })
-        candles.forEach((cd, i) => { cd.fl.visible = cd.c.visible && b > .72 + i / 80; cd.fl.material.map = flames[(f + i) % 4] })
+      // the tree breaks into robins from its own boughs, they wheel round, and fly home as candlelight
+      burst(v, t, cam) {
+        b = v
+        g.rotation.y = Math.atan2(cam.position.x - g.position.x, cam.position.z - g.position.z) * .85
+        g.updateMatrixWorld()
+        const c = g.worldToLocal(cam.position.clone()), f = Math.floor(t * 12), view = Math.atan2(c.x, c.z)
+        deco.forEach((d, i) => { if (cfg.items.concat(extra)[i].k === 12) d.s.rotation.y = view })
+        birds.forEach((o, i) => { const it = o.it, k = out(it.d); o.s.visible = k > .03 && k < .999 || k >= .999; if (!o.s.visible) return
+          const a = it.a + b * 8 + (i % 11) * .09, rad = 4.5 + (i % 9) * 1.1
+          o.s.position.set(Math.sin(it.a) * it.len * .7 * (1 - k) + Math.sin(a) * rad * k, it.y + k * ((i % 7) - 2 + Math.sin(t * 2 + i) * .5), Math.cos(it.a) * it.len * .7 * (1 - k) + Math.cos(a) * rad * k)
+          const h = [20, 97, 171].indexOf(i), pass = h < 0 ? 0 : Math.max(0, Math.sin((b - .2 - h * .17) / .28 * Math.PI)) * (b > .2 + h * .17 && b < .48 + h * .17); o.s.position.lerp(c, pass * .82)
+          const s = Math.min(1, k * 2.5); const z = [.65, 1, 1.4][i % 3] * (1 - pass * .4); o.s.scale.set(1.6 * s * z, 1.26 * s * z, 1); o.s.material.map = maps[Math.cos(a - view) < 0 ? 1 : 0][(f + i * 3) % 4] })
+        trails.visible = b > .02 && b < .99
+        birds.forEach((o, i) => { for (let j = 0; j < 3; j++) { const n = (i * 3 + j) * 3, src = j ? n - 3 : -1; for (let x = 0; x < 3; x++) { const to = !o.s.visible || out(o.it.d) > .999 ? 999 : j ? tp[src + x] : o.s.position.getComponent(x); tp[n + x] = to === 999 || tp[n + x] === 999 ? to : tp[n + x] + (to - tp[n + x]) * .3 } } })
+        trails.geometry.attributes.position.needsUpdate = true
+        candles.forEach((cd, i) => { cd.fl.visible = cd.c.visible && b > .84 + i / 160; cd.fl.material.map = flames[(f + i) % 4] })
       },
-      light(v, t) { aura.material.opacity = v * .5; bulbs.forEach((s, i) => s.material.opacity = v * (.65 + .35 * Math.sin(t * 3 + i * 1.7))); needles.material.color.setScalar(.9 + .7 * v) },
+      light(v, t, on = v) { garland.visible = grown > .6 && (b < .05 || b > .92); garland.geometry.setDrawRange(0, Math.max(0, Math.round((grown - .6) / .35 * 420))); pool.material.opacity = on * .4 + v * .25; aura.material.opacity = v * .5; fairy.light(on, t); needles.material.color.setScalar(.9 + .7 * v) },
     }
   }
 
@@ -245,5 +276,5 @@ export async function world(scene, shops) {
   const sprite = (name, s, op) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: mats[name] ||= tex(copy(art[name], 128, Math.round(128 * art[name].height / art[name].width))), depthWrite: false, opacity: op })); m.scale.setScalar(s); scene.add(m); return m }
   const flakes = Array.from({ length: 110 }, (_, i) => ({ s: sprite('snowflakes_' + (1 + i % 8), .05 + r() * .08, .35 + r() * .45), x: r() * 14, y: r() * 7, z: r() * 16 }))
 
-  return { art, K, curve, length, at, dot, cards, glows, city, horizon, sky, night, flakes, stops, card, tree, sprite, facing, doll, copy }
+  return { art, K, curve, length, at, near, start: START, dot, cards, glows, city, horizon, sky, night, flakes, stops, card, tree, sprite, facing, doll, copy }
 }

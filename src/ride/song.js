@@ -11,14 +11,14 @@ export function song(url) {
     buf = await dec(new OfflineAudioContext(2, 1, 32000)).catch(() => dec(ac)) // 32 kHz keeps the phone's memory down
   }
   const sound = () => { // (re)attach the sound at the clock's position
-    const ac = actx(); if (!on || src || !buf || at >= buf.duration * 2) return
+    const ac = actx(); if (!on || src || !buf || at >= buf.duration * 5) return
     src = ac.createBufferSource(); src.buffer = buf
     filter = ac.createBiquadFilter(); filter.type = 'lowpass'; filter.Q.value = .5
     // thin, as from a horn, opening wide over the first seconds
     filter.frequency.setValueAtTime(at < 1 ? 700 : 18000, ac.currentTime); filter.frequency.exponentialRampToValueAtTime(18000, ac.currentTime + 7)
     src.connect(filter).connect(ac.destination)
     src.loop = true
-    src.start(0, at % buf.duration); src.stop(ac.currentTime + buf.duration * 2 - at); base = at; t0 = ac.currentTime
+    src.start(0, at % buf.duration); src.stop(ac.currentTime + buf.duration * 5 - at); base = at; t0 = ac.currentTime
   }
   const load = () => decode().catch(e => console.warn('song', e))
   load()
