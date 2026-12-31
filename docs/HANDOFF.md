@@ -1,5 +1,8 @@
 # HANDOFF: read this first (new chat)
 
+> v203 (31 Dec): flocks and their camera swing round the clock tower (fetch.js, simulated only). Final lines (AFTER.notes, PARADISE, FOREVER, SAVE_GUIDE) stay on screen and are in picture + GIF. Wish sends on tying (wishSend.js). No dist built.
+> v202: his parchments in. She uses desktop only. Next: poetic AFTER.notes.
+> v201: his letter and end lines in. Next: suggestions for parchments and AFTER.notes (NOTES_FIXES log).
 > v196: Santa first pass farther; pre-museum music minimal (needs his ear). Next: his letter.
 > v195: museum caption 4 added, hall turn fixed before plate 7. Next: his letter (ENVELOPE.letter).
 > v194: museum reordered and captioned; next his letter (ENVELOPE.letter).
@@ -921,3 +924,7 @@ One section per reply, zip + check stills each; new recording at the end.
 - v194: museum order, his captions, wrapping plates
 - v197: letter sides balance themselves; docs/HIS_WORDS.txt for his letter/parchments/end lines. Waiting for his words.
 - v198: his letter in (smoothed from his draft), roomier letter pages. Next: parchments and end lines (docs/HIS_WORDS.txt).
+- v199: fresh pull, build passes; no copy changes. zip now leaves out .git, shots and art_raw (source art, too big to send; unchanged in his repo).
+- v200: letter fits short phone browsers.
+- v201: his new letter and end lines (sheet sections 1 and 3).
+- v202: his parchments; little-moment sentence on letter side 2.

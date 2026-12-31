@@ -158,7 +158,7 @@ export const FINALE = {
   // said by the town as it gathers round her, then by him when he reaches her
   all: 'We were never looking for the tree, Alice.',
   shouts: ['there she is!', 'yayyy!', 'finally!', 'it’s her!'], // small boxes among the crowd, just before that line
-  his: 'Baby, they were all looking for the girl who would light up at all of this. Like you, right now.',
+  his: 'Babyy, they were all looking for the girl who would light up at all of this. Like you, right now.',
   postcard: 'Your Christmas · New Year 2027',   // the line under her name on the saved postcard
   fetch: 'They’ve gone to fetch something.', bring: 'They’ve brought you something.',
   tap: 'go on. touch it.',
@@ -166,10 +166,20 @@ export const FINALE = {
   windows: 'The town can see it now.', shops: 'Everything you found comes with you.', climb: 'Higher.', made: 'Aaand… do you know what all this made?', through: 'You already came through it.', name: 'A whole town, made just for you.', hold: 'press and hold to stay',
   // THE PARCHMENTS: put your own words here. Twelve are picked at random each time; the first is always one of them
   // ({wish} is the wish she tied on). Keep each one short: she has about two seconds.
-  notes: ['you wished for {wish}', 'the cocoa is still warm', 'you are my whole world', 'sleep on time, kuchu', 'Kyaaaa huaaaa? nothing. just checking on you.',
-    'I get lost in your eyes. every single time.', 'my lil Alice', 'hihi. you found me.', 'a lily, because obviously', 'I want to spoil you. hmph.',
-    'your laugh is my favourite sound', 'however far, I’m right here', 'look at you, glowing', 'one forehead kiss. yours whenever.', 'you make cold nights feel warm',
-    'jaanu, you’re doing so well', 'soft things suit you'],
+  notes: [
+    'Your wish : {wish}.. I hope will come true this year jaan',
+    'You know I love when you put your hands on my face, my hair, pull my cheeks and just tell me how much loved I am hihi',
+    'I love you more than anything in this entire world babyy',
+    'Just you, me and my “Kyaa huaa” against the world',
+    'One forehead kiss. from you. to me. anytime',
+    'My baby, my princess, my jaan, my jaanu, my kuchupuchu, my sweetheart, my cutu, my sweetu, my alsu, my lil bunny',
+    'May this year be the happiest one for you jaan',
+    'this entire town it belongs just to you',
+    'May all your troubles be mine, and May all my happiness be yours',
+    'I have said it already so many times, but ill say it again, baby “Tsi chhukh myani jannat”',
+    'The smile you had right now, keep it always, I like you better that way',
+    'Aint ever letting go of your hand kuchu, write this on your heart ( and just know it belongs onli to me hmph)',
+  ],
   dot: 'your tree is still dark. tap to strike your match', bright: 'There it is.',
   save: 'tap to keep a postcard',
 }
@@ -231,22 +241,23 @@ export const ENVELOPE = {
   turn: 'tap to turn it over',
   front: 'auto',       // where the letter turns over: 'auto' shares it evenly, or a number of entries for the first side
   close: 'tap when you’re done',
-  finally: 'Finally…',
-  late: 'I made it for Christmas. It reached you with the new year.',
-  midnight: 'Happy New Year, jaan.',
+  finally: 'And Finally…',
+  late: 'I made it for Christmas. It reached you with the new year...So',
+  midnight: 'Happy New Year, jaanu.',
   reminder: '[Aditya: write what will remind her of this scene at Christmas]', // dev server only, never on the live site
   letter: [
     'My dearest Alice,',
-    'My baby, honestly, I didn’t think I’d get to see you this Christmas. But I did, and it was so, so good. I was so happy, and I hope you were too, hehe.',
+    'My baby, honestly, I didn’t think I’d get to see you this Christmas. But I did, and it was so, so good. I was so happy, and I hope you were too, hihi.',
     'I know Christmas, and a few other things, don’t sparkle for you the way they used to, for reasons we both know. And you don’t have to make them. I only wanted this one to fall softly on you, warm and full of love, and I hope you felt every bit of it.',
     'Because I think that girl is still in there, under all the winter, the one who lights up at all of this. I love her so very much, and I hoped I could make her happy too.',
     'Things happened last Christmas, and I am sorry for my part. I would never want to hurt my lil princess. Even if it’s late, I’m glad I learned how to love you, and some days that’s all I care about.',
-    'Enough sulking, hehe. I hope all this made you smile and smile, left you a little in awe, and that meeting this Christmas filled a corner of your heart too. And ofc you know this little moment playing here.',
-    'So, my baby, here is your tree, with every light on it. Here are all these tiny people who love you and want to see you happy, and a whole town I built just for you. It will always be here, waiting for you.',
-    'I hope 2027 brings your wishes home. May you laugh till your belly hurts and smile till your cheeks do. May you be loved till your heart is full. Do the things you’ve always wanted, take the leaps you couldn’t before, and get yourself lovely things.',
+    'Enough sulking, hehe. I hope all this made you smile and smile, left you a little in awe, and that meeting this Christmas filled a corner of your heart too.',
+    'So, my baby, here is your tree, with every light on it. Here are so many tiny people who were just waiting for you and love you and want to see you happy, and a whole town I built just for you. It will always be here, waiting for you, reminding you that you are so loved, adored and cherished by so many digital people hehe, but a real me.',
+    'I hope 2027 brings your wishes home baby. May you laugh till your belly hurts and smile till your cheeks do. May you be loved till your heart is full. Do the things you’ve always wanted, take the leaps you couldn’t before, and get yourself lovely things.',
     'Most of all, I hope this year is kinder to you. May it, and every year after, bring all you could ever want, even what you never told me. May you bloom, succeed, and feel whole in your own life.',
     'And I hope I get to make you the happiest girl there is, happy to be loved by none other than me.',
-    'Merry Christmas, jaanu, and a happy new year. Here’s to new beginnings. Keep smiling the way you did all through this journey. As for my wishes… they’re on the tree somewhere, haha.',
+    'Merry Christmas, jaanu, and a happy new year. Here’s to new beginnings. Keep smiling the way you did all through this journey. As for my wishes… they’re on a tree somewhere, haha.',
+    'And ofc you know this little moment playing here on left from this Christmas hihi.',
     '— Your Aadi',
   ],
 }
@@ -258,15 +269,21 @@ export function letterSides({ letter, front } = ENVELOPE) {
   return [letter.slice(0, at), letter.slice(at)]
 }
 
-// S9: after the letter. The notes are STAND-INS: rewrite them, keep them short (8 at most).
+// S9: after the letter. THE FINAL LINES: they write themselves one below the other and stay, on screen, in the
+// saved picture and in the GIF. Change any words here. notes: as many lines as you like (keep each short).
 export const AFTER = {
-  notes: ["Baby you're my whole lot world", 'sleep on time, kuchu', 'eat properly, please', 'your smile, always', 'hmph. miss you', 'lilies soon', 'sup baby', 'I am here'],
+  notes: ['117 languages in this flower,', 'but all I wanna say is', 'I love you, my lil Alice.'],
   picture: 'keep this picture',
   gif: 'keep it moving (GIF)',
   making: 'making your GIF…',
   save: 'save your GIF',
   again: 'ride the train again',
 }
+
+export const PARADISE = 'Baby, you’re my paradise.' // last line of the ending; a heart leaves the tree and settles beside it
+// small poem under the ending (voice-note promise). '' or [] leaves any of these out
+export const FOREVER = ['Wherever I am, however far the days have carried me,', 'open this little sky, and my voice will be here,', 'waiting for you like a lantern left on in the dark.']
+export const SAVE_GUIDE = 'Keep a little piece of this sky with you' // soft line above the two save buttons (appears after the poem)
 
 // The gold glitter of the robin's flight. Change a number, rebuild, look.
 export const GLITTER = {

@@ -122,7 +122,7 @@ export function tour(scene, w) {
     cards.forEach((c, i) => {
       const step = i ? c.th - cards[i - 1].th : ((c.th - th0) % TAU + TAU) % TAU + (((c.th - th0) % TAU + TAU) % TAU < 1.2 ? TAU : 0)
       th += step
-      const dwell = i < N ? C.dwell : C.palm, travel = !i ? Math.max(3, step / 1.25) : i < N ? C.hop : C.hop + .7
+      const dwell = i < N ? Math.max(C.dwell, c.words.length * .045) : C.palm, travel = !i ? Math.max(3, step / 1.25) : i < N ? C.hop : C.hop + .7
       const a = [th - .06, c.r + d * 1.1, c.y + c.lift, th, c.r, c.y], b = [th + .06, c.r + d * .95, c.y + c.lift * .75, th, c.r, c.y]
       const m = a.map((v, n) => (b[n] - v) / dwell)
       t += travel; keys.push({ t, p: a, m, bulge: i ? 2.4 : 0 }); stops.push({ in: t, out: t + dwell }); t += dwell; keys.push({ t, p: b, m })

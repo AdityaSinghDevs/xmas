@@ -1,13 +1,13 @@
 import { view } from '../quality'
 import { hand as writeOn } from '../hand'
-import { afterwards } from './after'
+import { afterwards, CARD_H } from './after'
 import { flight as robinFlight } from './flight'
 import { museum } from './museum'
 // chapters: leap -> station (needle) -> ride legs and stops -> end -> finale. The song is the clock for all of it.
 import { finaleFx, camPath, starfall, risingHearts } from './fx'
 import { film, lens } from '../post'
 import * as THREE from 'three'
-import { RIDE, FINALE, NAME, SONG, WISH, CONTROLS, ENVELOPE, letterSides, FLIGHT_LINES, FLIGHT_HOLD, ROUTE_LINES } from '../content'
+import { RIDE, FINALE, NAME, SONG, WISH, CONTROLS, ENVELOPE, letterSides, FLIGHT_LINES, FLIGHT_HOLD, ROUTE_LINES, AFTER, PARADISE, FOREVER } from '../content'
 import { mark } from '../report'
 import { song as player } from './song'
 import { F as FONT, sfx, buzz, wake, canvas, foil } from '../kit'
@@ -23,6 +23,7 @@ import { santaPlay } from './santaplay'
 import { rideTune, swell } from './music'
 import { burst as fireworks } from './burst'
 import { fetcher } from './fetch'
+import { sendWish } from '../wishSend'
 import { birds, curve } from '../birds'
 import { tour } from './tour'
 import { gathering } from './gather'
@@ -50,9 +51,7 @@ function words() {
 export async function startRide(renderer) {
   const shot = film(renderer), LAMP = [.78, .92] // where the night's light falls from on screen
   const Q = new URLSearchParams(location.search)
-  // her wish goes to Aditya (Netlify Forms, see the hidden form in index.html); once per wish, never from the dev server
-  try { const wish = localStorage.getItem('wish'); if (wish && !import.meta.env.DEV && localStorage.getItem('wish-sent') !== wish)
-    fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ 'form-name': 'wish', wish }).toString() }).then(r => { if (r.ok) localStorage.setItem('wish-sent', wish) }).catch(() => {}) } catch {}
+  try { sendWish(localStorage.getItem('wish')) } catch {} // already sent when she tied it on; this catches a failed send
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#0b1020'); scene.fog = new THREE.Fog('#141d33', 14, 55)
   const camera = new THREE.PerspectiveCamera(62, 1, .1, 1500)
   if (import.meta.env.DEV) window.__scene = [scene, camera]
@@ -254,19 +253,26 @@ export async function startRide(renderer) {
 
   function postcard() {
     shot(scene, camera, LAMP)
-    const c = canvas(1080, 1920), g = c.getContext('2d')
+    const c = canvas(1080, CARD_H), g = c.getContext('2d')
     // the scene first, straight away, while the picture is still there to copy
     paint(g, renderer.domElement)
     card().then(top => { g.drawImage(top, 0, 0); c.toBlob(async b => { const file = new File([b], 'for-alice.png', { type: 'image/png' }); try { if (navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file] }) } catch (e) { if (e.name === 'AbortError') return } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = file.name; a.click() }) })
   }
   // the ground of the keepsake: dark card, the scene in its window. Saved picture and GIF share it.
   function paint(g, src) {
-    g.fillStyle = '#15121a'; g.fillRect(0, 0, 1080, 1920)
+    g.fillStyle = '#15121a'; g.fillRect(0, 0, 1080, CARD_H)
     const k = Math.max(960 / src.width, 1200 / src.height); g.save(); g.beginPath(); g.rect(60, 60, 960, 1200); g.clip(); g.drawImage(src, 540 - src.width * k / 2, 660 - src.height * k / 2, src.width * k, src.height * k); g.restore()
   }
   // what lies over the scene: both sides of his letter, the photo, the end lines
   async function card() {
-    const c = canvas(1080, 1920), g = c.getContext('2d'), W = 1080, H = 1920
+    const c = canvas(1080, CARD_H), g = c.getContext('2d'), W = 1080, H = CARD_H
+    // the final lines, in their own band under the scene (words: content.js)
+    const rows = [...AFTER.notes.map(t => [t, 58, FONT.hand]), ...(PARADISE ? [[PARADISE + ' ♥', 66, FONT.hand, 14]] : []), ...FOREVER.map((t, i) => [t, 40, FONT.hand, i ? 0 : 24])]
+    await Promise.all([document.fonts.load(`58px ${FONT.hand}`)]).catch(() => {})
+    const need = rows.reduce((n, [, size, , gap = 0]) => n + size * 1.12 + gap, 0), fit = Math.min(1, 440 / need)
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#f8e8c2'
+    let y = 1278 + (440 - need * fit) / 2
+    for (const [text, size, font, gap = 0] of rows) { y += (gap + size * .56) * fit; g.font = `${size * fit}px ${font}`; g.fillText(text, W / 2, y, W - 90); y += size * .56 * fit }
     const sheet = (lines, x, y, w, h, turn) => { // one side of his letter, the writing sized to fit its page
       g.save(); g.translate(x + w / 2, y + h / 2); g.rotate(turn); g.translate(-w / 2, -h / 2)
       g.shadowColor = '#000c'; g.shadowBlur = 28; g.shadowOffsetY = 12; g.fillStyle = '#ecdfbc'; g.fillRect(0, 0, w, h); g.shadowColor = 'transparent'
@@ -278,13 +284,13 @@ export async function startRide(renderer) {
       for (const row of rows) { if (row) g.fillText(row, 24, at); at += size * (row ? 1.25 : .5) }
       g.restore()
     }
-    sheet(letterSides()[0], 45, 1266, 480, 392, -.012)
-    sheet(letterSides()[1], 555, 1266, 480, 392, .012)
+    sheet(letterSides()[0], 45, 1730, 480, 392, -.012)
+    sheet(letterSides()[1], 555, 1730, 480, 392, .012)
     g.strokeStyle = foil(g, 0, 0, W, H); g.lineWidth = 8; g.strokeRect(20, 20, W - 40, H - 40)
-    g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = foil(g, 360, 1660, 1040, 1880)
-    g.font = `76px ${FONT.hand}`; g.fillText(ENVELOPE.midnight, 710, 1740, 660); g.font = `96px ${FONT.hand}`; g.fillText(NAME, 710, 1822); g.font = `italic 32px ${FONT.body}`; g.fillText(FINALE.postcard, 710, 1872, 660)
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = foil(g, 360, 2124, 1040, 2344)
+    g.font = `76px ${FONT.hand}`; g.fillText(ENVELOPE.midnight, 710, 2204, 660); g.font = `96px ${FONT.hand}`; g.fillText(NAME, 710, 2286); g.font = `italic 32px ${FONT.body}`; g.fillText(FINALE.postcard, 710, 2336, 660)
     const photo = new Image(); photo.src = 'art/us_1.webp'
-    try { await photo.decode(); g.save(); g.translate(205, 1775); g.rotate(-.04); g.fillStyle = '#e8dcbc'; g.fillRect(-148, -105, 296, 210)
+    try { await photo.decode(); g.save(); g.translate(205, 2239); g.rotate(-.04); g.fillStyle = '#e8dcbc'; g.fillRect(-148, -105, 296, 210)
       const p = Math.max(276 / photo.width, 190 / photo.height); g.beginPath(); g.rect(-138, -95, 276, 190); g.clip(); g.drawImage(photo, -photo.width * p / 2, -photo.height * p / 2, photo.width * p, photo.height * p); g.restore() } catch {}
     return c
   }

@@ -1,4 +1,5 @@
 import { WISH as C } from '../content'
+import { sendWish } from '../wishSend'
 import { W, F, INK, RED, paper, text, wrap, art, sfx, buzz } from '../kit'
 // a sprig of her tree; she picks a wish, the tag swings over and ties itself on
 export default function wish() {
@@ -15,7 +16,7 @@ export default function wish() {
     for (const d of [-9, 7]) { g.strokeStyle = '#c4232c'; g.beginPath(); g.ellipse(d, -4, 9, 26, .5, 0, 6.3); g.stroke() } // wound round the twig
     g.restore()
   }
-  const choose = s => { picked = s; at = performance.now(); try { localStorage.setItem('wish', s) } catch {} sfx.rustle(); setTimeout(sfx.chime, 700); buzz(18); api.dirty = true }
+  const choose = s => { picked = s; at = performance.now(); try { localStorage.setItem('wish', s) } catch {} sendWish(s); sfx.rustle(); setTimeout(sfx.chime, 700); buzz(18); api.dirty = true }
   const own = () => { // a slip to write on
     const f = document.body.appendChild(document.createElement('input'))
     f.maxLength = 32; f.placeholder = C.own; f.style.cssText = `position:fixed;left:8vw;right:8vw;top:18vh;width:84vw;box-sizing:border-box;padding:16px;font:italic 22px ${F.body};background:#efe3c6;border:3px double #231a1b;text-align:center;box-shadow:0 14px 40px #000b;z-index:9`

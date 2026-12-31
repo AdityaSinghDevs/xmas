@@ -45,7 +45,8 @@ const CSS = `.lt{position:fixed;inset:0;z-index:30;overflow:hidden;background:#0
 .lt-photo{transition:transform 1.8s cubic-bezier(.3,.1,.2,1),opacity 1s}
 .lt.side2 .lt-photo{opacity:1}
 .lt.read .lt-page{opacity:1}
-@media (orientation:portrait){.lt-photo{width:min(64%,300px)}}
+@media (orientation:portrait){.lt-photo{width:min(64%,300px)}.lt-read:not(.two) .lt-photo{display:none}.lt-read:not(.two){padding-top:calc(env(safe-area-inset-top) + 5vh + 38px)}}
+@media (orientation:portrait) and (max-height:760px){.lt-photo{width:min(64%,27vh)}.lt-page{line-height:1.32;padding:12px 15px 14px}}
 @media (orientation:landscape){.lt-read{flex-direction:row;gap:34px}.lt-page{height:min(100%,660px);flex:0 0 min(540px,50vw)}.lt-say:not(.lt-hint){top:5vh}}
 .lt-sky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
 .lt-end{position:absolute;left:7vw;right:7vw;top:calc(env(safe-area-inset-top) + 11vh);text-align:center;pointer-events:none;z-index:5;transition:opacity 1.3s}
@@ -177,7 +178,7 @@ export function envelope({ duck = () => {} } = {}) {
           return line.split(/(\s+)/).flatMap(word => { const w = el('', p, 'span'); w.style.whiteSpace = /\s/.test(word) ? '' : 'nowrap'; return [...word].map(ch => { const i = el('', w, 'i'); i.textContent = ch; return i }) })
         })
         // the hand gets smaller until the side fits the page, however long his letter is (only a very long one scrolls)
-        let size = 23; do page.style.fontSize = --size + 'px'; while (size > 15 && page.scrollHeight > page.clientHeight + 1)
+        let size = 23; do page.style.fontSize = --size + 'px'; while (size > 14 && page.scrollHeight > page.clientHeight + 1)
       }
       let then = null
       function write(next) {
@@ -198,6 +199,10 @@ export function envelope({ duck = () => {} } = {}) {
         const spin = (a, b) => page.animate([a, b].map(r => ({ transform: `${centre} perspective(900px) rotateY(${r}deg)` })), { duration: 600, easing: 'ease-in-out', fill: 'forwards' })
         const first = spin(0, -90)
         first.onfinish = () => {
+          // edge on, so the change of shape is unseen: room is made for the photograph, and the middle found again
+          read.classList.add('two'); page.style.transition = 'none'; page.style.transform = ''
+          centre = `translate(${innerWidth / 2 - page.offsetLeft - page.offsetWidth / 2}px, ${innerHeight / 2 - page.offsetTop - page.offsetHeight / 2}px)`
+          page.style.transform = centre; void page.offsetWidth; page.style.transition = ''
           fill([...letterSides()[1], ...(import.meta.env.DEV ? [ENVELOPE.reminder] : [])])
           const second = spin(90, 0); first.cancel()
           second.onfinish = () => {

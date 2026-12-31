@@ -23,6 +23,16 @@ function atlas(art) {
 export function fetcher(scene, w, sfx, cards) {
   const r = rng(12), D = w.dot, group = new THREE.Group(); group.visible = false; scene.add(group)
   const at = (d, off, y) => w.at(d, off, V()).setY(y)
+  // the town clock stands in the way of some flights: whatever would pass through it swings round one side instead
+  const CLEAR = 19, EASE = 46 // how wide a berth, and over how long a stretch it bends out and back
+  const round = (p, side) => { // p is moved sideways (across the flight), never up or back
+    const dx = p.x - w.tower[0], dz = p.z - w.tower[1], along_ = dx * f.x + dz * f.z, across = (dx * rt.x + dz * rt.z) * side
+    const bend = 1 - sm((Math.abs(along_) - CLEAR) / EASE), short = CLEAR - across
+    if (bend > 0 && short > -8) p.addScaledVector(rt, side * bend * (short > 8 ? short : (short + 8) ** 2 / 32)) // (soft corner, so nothing jerks)
+    return p
+  }
+  let eye = 1 // which side of the clock the camera takes
+  const sideOf = () => (w.tower[0] - D.x) * rt.x + (w.tower[1] - D.z) * rt.z > 0 ? -1 : 1
 
   // the twelve places and the way there are chosen at her tap, from the high view, so every flock is in the picture
   const places = Array.from({ length: N }, () => ({ pos: V() })), tables = places.map(() => Array.from({ length: 161 }, () => V()))
@@ -33,13 +43,14 @@ export function fetcher(scene, w, sfx, cards) {
   const plan = camera => {
     f.set(D.x - camera.position.x, 0, D.z - camera.position.z); const R = f.length() * 1.18; f.normalize(); rt.set(-f.z, 0, f.x)
     const wide = camera.aspect < 1 ? 24 : 52, from = V(D.x, 11, D.z)
+    eye = sideOf()
     const go = (s, l, y) => V(D.x, y, D.z).addScaledVector(f, s).addScaledVector(rt, l)
     for (let i = 0; i < N; i++) {
       const lat = ((i * 5) % N / (N - 1) - .5) * 2 * wide, end = 116 + (i * 7) % N * 6, y = 13 + (i * 3) % N * .8
       const p = places[i].pos.copy(go(end, lat * .8, 10)), wig = (i % 2 ? 1 : -1) * (4 + r() * 6)
       const curve = new THREE.CatmullRomCurve3([from, go(28, lat * .25 + wig, y + 3), go(end * .6, lat * .85 - wig * .6, y + 1), p.clone()], false, 'centripetal')
-      curve.getSpacedPoints(160).forEach((v, j) => tables[i][j].copy(v))
-      glows[i].position.copy(p)
+      curve.getSpacedPoints(160).forEach((v, j) => round(tables[i][j].copy(v), eye))
+      round(p, eye); glows[i].position.copy(p)
     }
     // the camera's flight: [seconds, how far along f, height]
     keys = [[7.8, -R, 20], [10.5, -10, 22], [13, 46, 21], [15.5, 90, 18], [17.5, 112, 18], [19.5, 138, 19], [22, 122, 20], [24.5, 82, 20], [27, 56, 20], [31.5, R, 19]]
@@ -169,6 +180,7 @@ export function fetcher(scene, w, sfx, cards) {
       const yaw = Math.PI * sm((v - 17) / 5), ahead = flight(fu, 1)
       mine.set(D.x, flight(fu, 2), D.z).addScaledVector(f, ahead).addScaledVector(rt, -Math.sin(yaw) * 18)
       aim.copy(mine).addScaledVector(f, Math.cos(yaw) * 44).addScaledVector(rt, Math.sin(yaw) * 44).setY(11)
+      round(mine, eye) // (after aim: it still looks along its course while it swings by)
       camera.position.lerp(mine, up); look.lerp(aim, up)
       return up
     },
