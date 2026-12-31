@@ -1,6 +1,6 @@
 // paper, ink, art loading, sound
 export const W = 1024, H = 1536
-export const F = { mast: '"Germania One"', body: '"IM Fell English"', hand: '"Pinyon Script"', head: 'Anton' }
+export const F = { mast: '"Germania One"', body: '"IM Fell English"', hand: '"Pinyon Script"', head: 'Anton', note: '"Berkshire Swash"', poem: '"Playfair Display"', letter: '"Dancing Script"' }
 export const INK = '#231a1b', PARCH = '#e6d9b8', RED = '#9c2020'
 export const rng = (s = 1) => () => (s = (s * 16807) % 2147483647) / 2147483647
 export const canvas = (w = W, h = H) => Object.assign(document.createElement('canvas'), { width: w, height: h })
@@ -60,15 +60,25 @@ function noise(secs, freq, vol, q = .7) {
   for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / d.length) ** 2 * (.5 + .5 * Math.random())
   const s = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain(); s.buffer = b; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; v.gain.value = vol; s.connect(f).connect(v).connect(ac.destination); s.start()
 }
-function tone(n, at = 0, len = .9, vol = .07) { if (!ac) return; const t = ac.currentTime + at, o = ac.createOscillator(), v = ac.createGain(); o.frequency.value = 523.25 * 2 ** (n / 12); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(vol, t + .01); v.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(v).connect(ac.destination); o.start(t); o.stop(t + len) }
+let lim // loud things go through a limiter, so they cannot crackle
+const limiter = () => { if (!lim) { lim = ac.createDynamicsCompressor(); lim.threshold.value = -6; lim.ratio.value = 12; lim.connect(ac.destination) } return lim }
+function tone(n, at = 0, len = .9, vol = .07, to) { if (!ac) return; const t = ac.currentTime + at, o = ac.createOscillator(), v = ac.createGain(); o.frequency.value = 523.25 * 2 ** (n / 12); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(vol, t + .01); v.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(v).connect(to ? limiter() : ac.destination); o.start(t); o.stop(t + len) }
 let box
 export const sfx = {
-  rustle: () => noise(.55, 2400, .25), wipe: () => noise(.12, 3800, .06), crack: () => { noise(.09, 1400, .9, 2); noise(.25, 500, .4) },
+  rustle: () => noise(.55, 2400, .25), click: () => noise(.035, 3000, .22, 2), wipe: () => noise(.12, 3800, .06), crack: () => { noise(.09, 1400, .9, 2); noise(.25, 500, .4) },
+  // a ticket punch: a low thock, the die's click, then the spring letting go
+  clunk(at = 0) {
+    if (!ac) return
+    const t = ac.currentTime + at, o = ac.createOscillator(), v = ac.createGain()
+    o.type = 'triangle'; o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(55, t + .14); v.gain.setValueAtTime(.45, t); v.gain.exponentialRampToValueAtTime(.001, t + .22); o.connect(v).connect(limiter()); o.start(t); o.stop(t + .25)
+    setTimeout(() => noise(.05, 2600, .7, 3), at * 1000); setTimeout(() => noise(.08, 4200, .18, 6), at * 1000 + 300)
+  },
   whistle() { if (!ac) return; const t = ac.currentTime; for (const f of [587, 740, 880]) { const o = ac.createOscillator(), v = ac.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(f * .94, t); o.frequency.linearRampToValueAtTime(f, t + .2); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(.09, t + .12); v.gain.setValueAtTime(.09, t + .9); v.gain.exponentialRampToValueAtTime(.001, t + 1.5); o.connect(v).connect(ac.destination); o.start(t); o.stop(t + 1.6) } noise(1.2, 3200, .12) },
   jingle: i => { noise(.07, 7500, .05, 3); if (!(i % 2)) tone([4, 7, 12, 7, 9, 7, 4, 2][(i / 2) % 8], 0, .7, .035) },
   chuff: v => noise(.16, 420, v, .9),
-  step: () => { noise(.11, 850, .22, .9); noise(.06, 3400, .06) }, bell: () => { tone(12, 0, 2.6, .09); tone(24, 0, 1.4, .03); tone(31, 0, .8, .012) },
   hush() { clearInterval(box); box = null },
+  // the town clock: a struck bronze bell, its partials dying at their own speed
+  bell(v = 1) { [[-24, 4, .09], [-12, 3.2, .1], [-9, 2.4, .05], [-5, 1.8, .035], [0, 1.4, .04], [5.4, .8, .025]].forEach(([n, len, vol]) => tone(n, 0, len, vol * v, true)); noise(.06, 2200, .25 * v, 2) },
   chime: () => [0, 4, 7, 12].forEach((n, i) => tone(n, i * .07)),
   music() { // "Jingle Bells" (public domain) as a quiet music box
     const n = [4, 4, 4, null, 4, 4, 4, null, 4, 7, 0, 2, 4, null, null, null, 5, 5, 5, 5, 5, 4, 4, 4, 4, 2, 2, 4, 2, null, 7, null]; let i = 0

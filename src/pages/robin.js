@@ -62,8 +62,8 @@ export function thief(page, current) {
     if (!s) return
     if (caught) {
       const q = Math.min(1, (s.t - caught) / .7)
-      bird(g, 790, 410 - (1 - q) * 120, 210, q < 1 ? (Math.floor(s.t * 12) % 2 ? 'up' : 'down') : 'sit', -1)
-      return s.t - caught < 3 && text(g, C.caught, 512, 320, `82px ${F.hand}`, '#9c2020', 'center', 620)
+      bird(g, 215, 345 - (1 - q) * 120, 210, q < 1 ? (Math.floor(s.t * 12) % 2 ? 'up' : 'down') : 'sit', 1)
+      return s.t - caught < 3 && text(g, C.caught, 540, 215, `82px ${F.hand}`, '#9c2020', 'center', 620)
     }
     if (hop === 0 && s.age < 1.4) return
     if (stolen) { g.save(); g.translate(s.x + 40 * s.dir, s.y + 100); g.rotate(Math.sin(s.t * 9) * .14); g.scale(.26, .26); page.ticket(g); g.restore() }

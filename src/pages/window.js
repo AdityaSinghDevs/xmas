@@ -39,7 +39,7 @@ export default function windowPage(tree) {
     dirty: true, rubbing: false,
     get done() { return !!cleared },
     get cue() { return cleared ? '' : C.prompt },
-    tick() { if (!cleared && cells.size > 48) { cleared = performance.now(); sfx.chime(); buzz([15, 40, 25]) } if (cleared && (performance.now() - cleared < 1800 || (tree.sent && ++skip % 2 === 0))) this.dirty = true },
+    tick() { if (!cleared && cells.size > 28) { cleared = performance.now(); sfx.chime(); buzz([15, 40, 25]) } if (cleared && (performance.now() - cleared < 1800 || (tree.sent && ++skip % 2 === 0))) this.dirty = true },
     draw(g) {
       paper(g, '#dccda8')
       text(g, C.title, W / 2, 150, `96px ${F.mast}`)

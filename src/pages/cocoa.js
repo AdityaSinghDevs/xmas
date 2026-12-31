@@ -26,6 +26,11 @@ export default function cocoa() {
       g.stroke()
       mallows.forEach(([mx, my, rot], i) => { g.save(); g.translate(mx, my + Math.sin(t * 2 + i) * 4); g.rotate(rot); g.shadowColor = '#0008'; g.shadowBlur = 10; g.shadowOffsetY = 8; g.fillStyle = '#fff6e8'; g.beginPath(); g.roundRect(-44, -34, 88, 68, 22); g.fill(); g.restore() })
       g.restore()
+      if (!turn) { // how to stir, until she starts
+        const a = t * 2.6, P = q => [x + Math.cos(q) * 200, y + 8 + Math.sin(q) * 110]
+        g.save(); g.strokeStyle = g.fillStyle = '#fff3d8'; g.lineWidth = 10; g.lineCap = 'round'; g.shadowColor = '#000a'; g.shadowBlur = 8
+        g.setLineDash([4, 30]); g.beginPath(); g.ellipse(x, y + 8, 200, 110, 0, a - 4.6, a); g.stroke(); g.beginPath(); g.arc(...P(a), 26, 0, 6.3); g.fill(); g.restore()
+      }
       text(g, '✦  A  ✦', x, y + 290, `64px ${F.mast}`, '#f2d58a')
       for (let i = 0; i < 3; i++) for (let j = 0; j < 7; j++) if (k > .3) blob(g, x - 140 + i * 140 + Math.sin(t * 2 + j + i) * 28, y - 90 - j * 45, 26 + j * 6, `rgba(255,255,255,${.3 * k * (1 - j / 7)})`)
       g.fillStyle = '#231a1b33'; g.fillRect(212, 1300, 600, 18); g.fillStyle = RED; g.fillRect(212, 1300, 600 * (k < 1 ? k * .8 : .8 + mallows.length / 15), 18)

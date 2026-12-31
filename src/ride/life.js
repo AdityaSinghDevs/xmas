@@ -1,10 +1,11 @@
 // the town waking: jointed paper people on brass brads, moving at 12 fps. Each little scene pops up as the engine
 // comes near, does its thing, and stays awake behind her. Elves' lights can be plugged in with a tap (or do it alone).
+import { lost } from '../report'
 import * as THREE from 'three'
 import { canvas, rng, sfx, buzz } from '../kit'
 import { tex, radial } from './world'
 
-const load = n => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `art/${n}.webp` })
+const load = (n, tries = 3) => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => tries > 1 ? setTimeout(() => load(n, tries - 1).then(ok), 800) : (lost(n), ok(null)); i.src = `art/${n}.webp` }) // a weak connection gets three goes
 const ease = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v) }
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 
@@ -125,33 +126,15 @@ export async function townLife(scene, w, { avoid, hint }) {
     const m = new THREE.Mesh(unit, new THREE.MeshBasicMaterial({ map: tex(c), transparent: true, depthTest: false, depthWrite: false, fog: false })); m.renderOrder = 20; m.visible = false; scene.add(m); return m
   })()
   const ball = sprite(splat.material.map, .1, false); ball.visible = false; scene.add(ball)
-  let thrown = 9, splatted = 9, balls = 0, thrownAt = -999, wiped = 0, gone = 0
+  let thrown = 9, splatted = 9, balls = 0
 
   const fwd = V(), rgt = V(), up = V(), from = V(), to = V()
   let first = true, now = 0
   if (import.meta.env.DEV) window.__life = () => scenes.map(s => [s.kind, Math.round(s.d), s.side, s.root.visible, s.root.position.toArray().map(Math.round)])
 
-  // the townspeople come to stand round her at the very end; local x across the view, z towards it
-  function crowd() {
-    const g = new THREE.Group(); g.visible = false; scene.add(g)
-    const who = [['child', -2.6, .6, 1.25], ['snowman', 2.9, -1.6, 1.5], ['child', 2.6, .9, 1.05], ['skater', -3.2, -1.2, 1.5], ['elf', -1.9, -2.6, 1.3], ['elf', 1.3, -3.2, 1.3]]
-      .map(([kind, x, z, s], i) => { const p = puppet(kind, g); p.root.position.set(x, 0, z); p.root.scale.setScalar(s); return { p, i, s, x } })
-    return {
-      g,
-      update(t, k) { // k: metres of T since they were called
-        g.visible = k > 0; const q = Math.floor(t * 12) / 12
-        for (const { p, i, x } of who) { // in from the wings, stepping, then they settle and watch
-          const u = Math.max(0, Math.min(1, (k - i * .4) / 7)), in12 = Math.floor(u * 84) / 84, from = Math.sign(x) * 17
-          p.root.visible = u > 0; p.root.position.x = from + (x - from) * (1 - (1 - in12) ** 2)
-          const walk = u < 1 ? Math.sin(q * 10 + i) : 0, rest = u < 1 ? 0 : 1
-          pose(p, { legL: walk * .45, legR: -walk * .45, torso: walk * .05 - (u < 1 ? Math.sign(-x) * .07 : 0), armL: -.35 - Math.sin(q * 3 + i) * .2, armR: .35 + Math.sin(q * 3 + i * 2) * .2, head: Math.sin(q * 1.6 + i) * .14, hop: Math.abs(walk) * .14 + rest * Math.max(0, Math.sin(q * 4 + i * 1.7)) * .08 })
-        }
-      },
-    }
-  }
-
   return {
-    crowd,
+    puppet, pose,
+    wipe() { if (splat.visible && splatted < 3.2) { splatted = 3.2; sfx.wipe(); buzz(10) } },
     scenes,
     // the engine eases off a little as she comes up to someone, so they can be seen
     slow(dist) { let k = 0; for (const s of scenes) { const a = s.d - dist; if (a > 2 && a < 22) k = Math.max(k, Math.min(1, (22 - a) / 8, (a - 2) / 4)) } return 1 - .38 * k },
@@ -161,8 +144,7 @@ export async function townLife(scene, w, { avoid, hint }) {
       if (s) { s.lit = .001; sfx.chime(); buzz([15, 30, 25]); hint('') }
       return !!s
     },
-    swipe(dir) { if (splatted > .2 && splatted < 3.6 && !wiped) { wiped = dir; gone = 0; hint(''); sfx.wipe() } },
-    update(dt, dist, speed, camera, away, hide, busy) { // busy: a cloud is up or about to be. away 0..1: the finale folds them back into the page
+    update(dt, dist, speed, camera, away, hide) { // away 0..1: the finale folds them back into the page
       const q = Math.floor((now += dt) * 12) / 12
       for (const sc of scenes) {
         const ahead = sc.d - dist
@@ -188,8 +170,7 @@ export async function townLife(scene, w, { avoid, hint }) {
           if (going) pose(p, { legL: s(f) * .55, legR: -s(f) * .55, armL: -.9 + s(f) * .6, armR: .9 + s(f) * .6, head: s(f) * .05, torso: s(f) * .06 - sc.side * .08, hop: Math.abs(s(f)) * .09 })
           else pose(p, { armL: -1.5 + s(q * 8 + i) * .45, armR: .1, head: s(q * 2 + i) * .1, hop: Math.max(0, s(q * 5 + i * 2)) * .12 })
         })
-        // three snowballs, well apart along the line, never over a cloud
-        if (run && !sc.threw && !busy && balls < 3 && ahead < 8 && ahead + sc.run > 3 && dist - thrownAt > 200 && speed > .3) { sc.threw = 1; balls++; thrownAt = dist; thrown = 0; from.copy(sc.root.position).y = 1.3; sfx.wipe() }
+        if (run && (sc.threw || 0) < 2 && sc.run > 3 + 5 * (sc.threw || 0) && speed > .2 && ahead + sc.run < 16 && balls < 3 && splatted > 4) { sc.threw = (sc.threw || 0) + 1; balls++; thrown = 0; from.copy(sc.root.position).y = 1.3; sfx.wipe() }
         if (sc.kind === 'snowman') {
           const tip = Math.max(0, Math.min(1, (age - 1.1) * 2.2)) * Math.max(0, Math.min(1, (3.6 - (age % 5)) * 3))
           pose(C[0], { armL: s(q * 6) * .22, armR: tip * .9 + s(q * 2) * .06, head: -tip * .34 + s(q * 1.7) * .05, torso: s(q * 1.7) * .035 - tip * .08, hop: Math.abs(s(q * 3)) * .03 })
@@ -227,17 +208,15 @@ export async function townLife(scene, w, { avoid, hint }) {
       const u = thrown / .6
       ball.visible = u > 0 && u < 1
       if (ball.visible) { const k = Math.floor(u * 8) / 8; ball.position.lerpVectors(from, to, k); ball.position.y += Math.sin(k * Math.PI) * 1.1; ball.scale.setScalar(.34 - k * .12) }
-      if (u >= 1 && thrown - dt < .6) { splatted = wiped = 0; sfx.crack(); buzz(35); hint('wipe') }
+      if (u >= 1 && thrown - dt < .6) { splatted = 0; sfx.crack(); buzz(35) }
       splatted += dt
-      if (splatted >= 3.6 && splatted - dt < 3.6 && !wiped) hint('')
-      if (wiped) gone += dt
-      splat.visible = splatted < 3.6 && away === 0 && gone < .4
+      splat.visible = splatted < 4 && away === 0
       if (splat.visible) {
-        const a = Math.floor(splatted * 12) / 12, pop = Math.min(1, a * 6), slide = ease((a - 1.5) / 2.1), off = wiped ? ease(gone / .4) : 0
+        const a = Math.floor(splatted * 12) / 12, pop = Math.min(1, a * 6), slide = ease((a - .7) / 1.9)
         splat.quaternion.copy(camera.quaternion)
-        splat.position.copy(to).addScaledVector(up, -slide * .75).addScaledVector(rgt, off * wiped * .7)
+        splat.position.copy(to).addScaledVector(up, -slide * .75)
         splat.scale.set(.46 * (pop + Math.sin(pop * Math.PI) * .2), .46 * pop * (1 + slide * .35), 1)
-        splat.material.opacity = (1 - ease((a - 2.8) / .8)) * (1 - off)
+        splat.material.opacity = 1 - ease((a - 3.2) / .8)
       }
     },
   }

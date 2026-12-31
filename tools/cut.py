@@ -4,7 +4,9 @@ from PIL import Image
 from scipy import ndimage
 R = pathlib.Path(__file__).resolve().parent.parent
 OUT = R / 'public/art'; OUT.mkdir(parents=True, exist_ok=True)
+import sys
 for f in sorted((R / 'art_raw').glob('*')):
+    if sys.argv[1:] and f.name not in sys.argv[1:]: continue   # python3 tools/cut.py sheet_x.png = that one only
     if f.suffix.lower() not in ('.png', '.jpg', '.jpeg', '.webp'): continue
     im = Image.open(f).convert('RGBA'); im.thumbnail((1600, 1600))
     a = np.array(im).astype(float)

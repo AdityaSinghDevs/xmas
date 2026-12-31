@@ -18,3 +18,16 @@ Never name the bad date; ask nothing of her. Lines are drafts; all go in content
 12. Envelope, she taps the seal: bike stop-motion (chibi.png, 5 frames; crop pink border, no pink hearts).
     "I didn't think I'd get this one."
 All built (26 Dec, xmas_v34). Left: tree tour and animation fixes.
+
+## New Year shift (approved by him, 28 Dec; wins where it differs from the above)
+He gives it on New Year. They met on Christmas day. The gift is still about making Christmas special for her again and
+bringing her spark back: the calendar moved on, but the town saved one for her. New Year arrives only at the very end.
+- Gazette and ticket: in-story date 31 Dec. Draft: "Christmas has been asked to wait. One person hasn't had hers yet."
+- The turn lines stay as they are.
+- His column: keeps "I didn't think I'd see you this Christmas. I did, and it was so good." (add if he likes: "I wasn't
+  ready for it to be over.")
+- Midnight: near the end the clock tower strikes twelve, then fireworks and the heart firework.
+- Last words add his wishes: a good year, new beginnings in her life, and everything she wants. Draft (he rewrites):
+  "Merry Christmas, jaan. And happy new year. I hope it's a good one, that it brings you new beginnings, and that you get
+  everything you want."
+- Still never name the bad date; ask nothing of her.

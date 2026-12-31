@@ -1,6 +1,13 @@
+import { CONTROLS } from '../content'
 // the Museum of Small Days: a wine-red hall that follows the line. Gramophone corner, needle, then a slow gliding tour.
 import * as THREE from 'three'
-import { PHOTOS, CAPTIONS } from '../content'
+import { GALLERY } from '../content'
+import { shell } from './hall/shell'
+import { entrance } from './hall/entrance'
+import { frames } from './hall/frames'
+import { gloom } from './hall/lamps'
+import { corner } from './hall/corner'
+import { life } from './hall/life'
 
 const load = new THREE.TextureLoader()
 const img = u => { const t = load.load(u); t.colorSpace = THREE.SRGBColorSpace; return t }
@@ -13,47 +20,21 @@ export function museum(scene, at, d0, needle) {
   const add = (geo, mat, x, y, z, to = root) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); to.add(m); return m }
   const lathe = (pts, n = 48) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), n)
   const lit = [], flat = o => { const m = new THREE.MeshBasicMaterial({ fog: false, side: THREE.DoubleSide, ...o }); lit.push([m, m.color.clone()]); return m }
-  const W = 3.2, H = 4.6, GAP = 3.4, half = Math.ceil(PHOTOS.length / 2)
+  const W = 3.2, H = 4.6, GAP = 3.4, half = Math.ceil(GALLERY.length / 2)
   const spot = i => ({ d: d0 + 9 + i * GAP + (i < half ? 0 : GAP), side: i < half ? 1 : -1 })
-  const end = spot(PHOTOS.length - 1).d + 5, turnAt = spot(half).d - GAP
+  const end = spot(GALLERY.length - 1).d + 5, turnAt = spot(half).d - GAP
 
-  // walls, floor and ceiling as ribbons along the line, so she walks in one end and out the other
-  const ribbon = (a, ya, b, yb, map) => {
-    const p = [], uv = [], idx = []
-    for (let d = d0, n = 0; d <= end; d++, n++) {
-      const u = at(d, a), v = at(d, b); p.push(u.x, u.y + ya, u.z, v.x, v.y + yb, v.z); uv.push(d / 3, 0, d / 3, 1)
-      if (n) { const k = n * 2; idx.push(k - 2, k - 1, k, k, k - 1, k + 1) }
-    }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx)
-    map.wrapS = THREE.RepeatWrapping; add(g, flat({ map }), 0, 0, 0)
-  }
-  const wall = paint(512, 768, c => {
-    c.fillStyle = '#4a0f1c'; c.fillRect(0, 0, 512, 768)
-    c.fillStyle = '#62172a'; for (let y = 0; y < 560; y += 96) for (let x = (y / 96 % 2) * 64; x < 576; x += 128) { c.beginPath(); c.ellipse(x, y + 40, 17, 34, 0, 0, 7); c.ellipse(x - 24, y + 62, 20, 8, .7, 0, 7); c.ellipse(x + 24, y + 62, 20, 8, -.7, 0, 7); c.fill() }
-    const g = c.createLinearGradient(0, 0, 0, 260); g.addColorStop(0, '#000d'); g.addColorStop(1, '#0000'); c.fillStyle = g; c.fillRect(0, 0, 512, 260)
-    c.fillStyle = '#1d0c08'; c.fillRect(0, 570, 512, 198); c.fillStyle = '#b8924a'; c.fillRect(0, 562, 512, 10)
-    c.strokeStyle = '#4a2416'; c.lineWidth = 8; for (let x = 24; x < 512; x += 170) c.strokeRect(x, 600, 124, 130)
-  })
-  for (const side of [-W, W]) ribbon(side, 0, side, H, wall)
-  ribbon(-W, .04, W, .04, paint(64, 256, c => { c.fillStyle = '#2a150d'; c.fillRect(0, 0, 64, 256); c.fillStyle = '#160a06'; for (let y = 0; y < 256; y += 32) c.fillRect(0, y, 64, 3) }))
-  ribbon(-W, H, W, H, paint(8, 8, c => { c.fillStyle = '#14060a'; c.fillRect(0, 0, 8, 8) }))
+  // pilasters stand midway between neighbouring frames, and at both ends of the row
+  const posts = [d0 + 9 - GAP / 2, ...GALLERY.map((_, i) => spot(i).d + GAP / 2), spot(half).d - GAP / 2]
+  shell({ root, at, d0, end, flat, W, H, posts })
+  gloom({ root, at, W, H, posts })
+  const way = entrance({ root, at, d0, flat, W, H, posts })
 
-  // each gilt frame is moulded to its own photo, so nothing is cropped or floating
-  const gilt = matcap(['#fff0bd', '#c99a3e', '#6e4a1c', '#241608'])
-  const rect = (p, w, h) => p.moveTo(-w / 2, -h / 2).lineTo(w / 2, -h / 2).lineTo(w / 2, h / 2).lineTo(-w / 2, h / 2).lineTo(-w / 2, -h / 2)
-  PHOTOS.forEach((url, i) => {
-    const { d, side } = spot(i), p = at(d, side * (W - .08)), c = at(d, 0)
-    const hung = new THREE.Group(); hung.position.set(p.x, p.y + 2.25, p.z); hung.rotation.y = Math.atan2(c.x - p.x, c.z - p.z); root.add(hung)
-    const mat = flat({})
-    mat.map = load.load(url, t => {
-      const r = t.image.width / t.image.height, w = Math.min(1.7, 2 * r), h = w / r
-      add(new THREE.PlaneGeometry(w, h), mat, 0, 0, .02, hung)
-      const shape = rect(new THREE.Shape(), w + .3, h + .3); shape.holes.push(rect(new THREE.Path(), w - .02, h - .02))
-      add(new THREE.ExtrudeGeometry(shape, { depth: .06, bevelThickness: .05, bevelSize: .05, bevelSegments: 3 }), gilt, 0, 0, 0, hung)
-      add(new THREE.PlaneGeometry(1.5, .3), flat({ map: paint(600, 120, k => { k.fillStyle = '#e8dcbc'; k.fillRect(0, 0, 600, 120); k.strokeStyle = '#b8924a'; k.lineWidth = 10; k.strokeRect(5, 5, 590, 110); k.fillStyle = '#15121a'; k.font = 'italic 46px serif'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(CAPTIONS[i] || '', 300, 62, 560) }) }), 0, -h / 2 - .45, .08, hung)
-    })
-    mat.map.colorSpace = THREE.SRGBColorSpace
-  })
+  frames({ root, at, W, items: GALLERY, spot, flat, load })
+
+  corner({ root, at, d: d0 + 5, side: 2.1, H })
+
+  const alive = life({ root, at, W, spot, count: GALLERY.length, d0, end, flat })
 
   // the gramophone, turned on a lathe
   const g = new THREE.Group(); g.position.copy(at(d0 + 5, 2.1)); root.add(g); g.rotation.y = -.5
@@ -73,13 +54,14 @@ export function museum(scene, at, d0, needle) {
 
   arm.rotation.y = -.7
   const pos = new THREE.Vector3(), aim = new THREE.Vector3()
-  let state = 'far', t = 0, playing = -1, k = 0, held = -1, hold = 0, light = .04
-  const drop = () => { if (state !== 'corner') return; state = 'play'; playing = 0; needle() }
-  const views = PHOTOS.map((_, i) => spot(i).d - 2.4)
+  let state = 'far', t = 0, playing = -1, k = 0, held = -1, hold = 0, light = .04, out = 0, k0 = null // leaving: the camera eases back to the rail
+  const drop = () => { if (state !== 'corner' || t < 1.2) return; state = 'play'; playing = 0; needle() }
+  const views = GALLERY.map((_, i) => spot(i).d - 2.4)
   return {
-    d0, end, pos, aim, get k() { return k }, get active() { return state === 'corner' || state === 'play' }, get done() { return state === 'done' },
-    get held() { return state === 'play' && held >= 0 }, get ready() { return state === 'play' && playing > 4 && views.some(v => v > this.dist - .8) },
-    enter() { state = 'corner'; t = 0 }, skip() { state = 'done'; scene.remove(root) },
+    d0, end, pos, aim, get k() { return k }, get active() { return state === 'corner' || state === 'play' }, get done() { return state === 'done' }, get held() { return held >= 0 }, get walking() { return state === 'play' && playing > 5 },
+    enter() { state = 'corner'; t = 0 },
+    jump() { state = 'play'; playing = t = 9; k = light = 1 }, // dev: ?hall
+    skip() { state = 'done'; scene.remove(root) },
     tap() {
       if (state === 'corner') return drop()
       if (held >= 0) { held = -1; return }
@@ -88,28 +70,32 @@ export function museum(scene, at, d0, needle) {
     },
     update(dt, dist) {
       this.dist = dist; t += dt
-      k += ((this.active ? 1 : 0) - k) * (1 - Math.exp(-dt * 1.4))
+      way.update(dt, dist, state === 'far' ? -1 : t, playing)
+      if (state !== 'done') k += ((this.active ? 1 : 0) - k) * (1 - Math.exp(-dt * 1.4))
+      else { if (k0 === null) k0 = k; out = Math.min(1, out + dt / 2.4); k = k0 * (1 - out * out * (3 - 2 * out)) } // starts and lands gently
       light += ((playing > .8 ? 1 : .04) - light) * (1 - Math.exp(-dt * .9))
       for (const [m, c] of lit) m.color.copy(c).multiplyScalar(light)
-      if (state === 'corner' && t > 9) drop() // if she waits, it happens by itself
+      alive.update(dt, light)
       if (playing >= 0) {
         playing += dt
         const p = Math.floor(playing * 12) / 12
         crank.rotation.x = Math.min(p, 1.6) * 8; arm.rotation.y = -.7 + Math.min(1, p / 1.4) * .5; disc.rotation.y = -p * 4
       }
       if (state === 'play') {
-        if (held >= 0) { dist += (Math.max(dist, views[held]) - dist) * Math.min(1, dt * 1.5); if ((hold += dt) > 20) held = -1 }
-        else if (playing > 5) dist += dt * .75 * Math.min(1, (playing - 5) / 2)
+        if (held >= 0) { dist += (Math.max(dist, views[held]) - dist) * Math.min(1, dt * 1.5); if ((hold += dt) > CONTROLS.museum.holdPhoto) held = -1 }
+        else if (playing > 5) dist += dt * CONTROLS.museum.speed * Math.min(1, (playing - 5) / 2)
         if (dist >= end - 2) state = 'done'
       }
       if (state === 'done' && dist > end + 60) root.visible = false
       // where the camera wants to be: the corner, then across the hall from the wall she is looking at
-      const u = Math.max(0, Math.min(1, (dist - turnAt + 3) / 6)), side = 1 - 2 * u * u * (3 - 2 * u)
+      const u = Math.max(0, Math.min(1, (dist - turnAt + 5.2) / 5.6)), side = 1 - 2 * u * u * (3 - 2 * u)
       const f = Math.max(0, Math.min(1, (playing - 3) / 4)), turn = f * f * (3 - 2 * f)
-      const near = held >= 0 ? .5 : -1.2
-      pos.copy(at(dist, near * side)).y += 1.9
+      const near = held >= 0 ? .5 - (Math.min(1.35, GALLERY[held].size || 1) - 1) * 4.5 : -1.2 // stand further back from a big one
+      const x = Math.max(0, Math.min(1, (dist - end + 6.5) / 3)), way_out = x * x * (3 - 2 * x) // the last steps face the arch
+      pos.copy(at(dist, near * side * (1 - way_out))).y += 1.9
       aim.copy(at(dist + 2.4, side * W)).y += 2
       aim.lerpVectors(g.position.clone().setY(g.position.y + 1.3), aim.clone(), turn)
+      if (way_out) { const o = at(Math.max(end, dist) + 8, 0); o.y += 2.3; aim.lerp(o, way_out) } // through the arch and on down the line, never up at it
       return dist
     },
   }

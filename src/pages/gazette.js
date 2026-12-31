@@ -33,7 +33,7 @@ export default function gazette() {
       text(g, C.masthead, W / 2, 172, `112px ${F.mast}`, INK, 'center', W - 130)
       rule(206); text(g, `${C.dateline}   ·   ${edition()} ${C.edition}   ·   ${C.price}`, W / 2, 248, `italic 33px ${F.body}`); rule(270); rule(278, 6)
       text(g, C.headline[0], W / 2, 384, `104px ${F.head}`, RED, 'center', W - 130); text(g, C.headline[1], W / 2, 462, `64px ${F.head}`, INK, 'center', W - 130)
-      text(g, C.sub, W / 2, 516, `italic 40px ${F.body}`)
+      text(g, C.sub, W / 2, 516, `italic 36px ${F.body}`, INK, 'center', W - 130)
       const img = art('gazette_pic'); g.lineWidth = 3; g.strokeStyle = INK
       if (img) cover(g, img, 66, 542, 606, 270); else g.drawImage(eng ||= engraving(606, 270), 66, 542)
       g.strokeRect(66, 542, 606, 270); g.strokeRect(692, 542, 266, 270)

@@ -1,15 +1,21 @@
+import { CONTROLS } from '../content.js'
 // traced by hand from his "Alice" (pixels of the cropped photo). The rail follows it; from the sky it reads as her name.
-export const STROKE = [[262,416],[248,446],[264,468],[292,456],[322,412],[350,330],[382,240],[404,176],[414,170],[416,196],[404,270],[392,350],[386,420],[392,438],[406,404],[426,322],[450,238],[468,210],[481,214],[474,250],[446,318],[424,378],[424,410],[444,424],[470,404],[494,352],[510,310],[504,348],[496,390],[506,416],[530,404],[556,362],[580,324],[602,298],[600,284],[584,288],[556,318],[536,362],[536,398],[556,412],[590,402],[624,382],[662,342],[694,282],[704,252],[692,246],[672,270],[652,330],[648,378],[668,398],[700,388],[742,352],[784,326],[838,320]]
+export const STROKE = [[262,416],[248,446],[264,468],[292,456],[322,412],[350,330],[382,240],[404,176],[414,170],[416,196],[404,270],[392,350],[386,420],[392,438],[406,404],[426,322],[450,238],[468,210],[481,214],[474,250],[446,318],[424,378],[424,410],[444,424],[470,404],[494,352],[510,310],[504,348],[496,390],[506,416],[530,404],[556,362],[580,324],[599,299],[606,288],[600,282],[584,287],[556,318],[536,362],[536,398],[556,412],[590,402],[624,382],[662,342],[694,282],[704,252],[692,246],[672,270],[652,330],[648,378],[668,398],[700,388],[742,352],[784,326],[838,320]]
 export const CROSS = [[392,330],[354,318],[318,344],[296,382],[304,404],[332,394],[384,372],[430,362]]
-export const DOT = [550, 238] // the little heart over the i
+export const HOOK = [[598,282],[610,282],[620,289],[622,300],[615,307],[609,303]] // the curled head of the c, light only
+// the streets out among the 3D houses, well clear of the rails: [x0, z0, x1, z1] in world units
+export const LANES = [[-45, -95, 35, -95], [30, 90, -50, 90], [-125, -62, -125, 8], [108, -82, 108, -26], [78, 70, 140, 70]] // the robin flies the first two
+export const TALL = CONTROLS.tower.scale, EXT = CONTROLS.tower.extra
+export const TOWER = [82, -42] // the town clock, off the line
+export const DOT = [502, 286] // the tree and its heart: the dot of the i, above its point
 export const K = .47
 // The rail alone: the same stroke with the tips of the loops opened, so a train can get round them.
 // (The lights in the finale still use STROKE, untouched.)
-export const RAIL = [[262,416],[246,444],[258,470],[292,462],[322,420],[350,336],[380,246],[396,184],[410,160],[432,160],[440,184],[432,220],[416,280],[402,348],[392,406],[396,436],[416,448],[434,430],[440,390],[442,320],[448,244],[462,206],[486,196],[502,212],[498,244],[478,290],[452,340],[432,380],[428,408],[444,424],[468,410],[486,370],[496,326],[508,300],[528,300],[536,322],[526,352],[506,392],[506,414],[528,412],[552,376],[580,328],[604,298],[610,272],[594,258],[572,266],[554,294],[536,350],[532,392],[546,414],[576,412],[622,386],[662,342],[696,286],[716,252],[710,224],[688,220],[668,240],[650,296],[640,350],[646,388],[668,402],[702,392],[742,354],[784,328],[838,320]]
+export const RAIL = STROKE // the train runs on the very writing that lights up
 export const W2 = ([x, y]) => [(x - 550) * K, (y - 330) * K]
 // The rail the train runs on: his stroke, resampled, with every turn opened to at least RMIN, and a small humped
 // bridge wherever the line crosses itself (the later pass goes over). Clearance rules live in world.js.
-export const RMIN = 7
+export const RMIN = 3.5 // small, so turns stay as sharp as his pen made them
 export const START = 56 // she boards here: past the hook of the tail, on a straight
 export function rail(THREE) {
   const src = new THREE.CatmullRomCurve3(RAIL.map(p => { const [x, z] = W2(p); return new THREE.Vector3(x, 0, z) }), false, 'centripetal')
@@ -48,6 +54,4 @@ export function rail(THREE) {
   const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal'); curve.arcLengthDivisions = 6000
   return { curve, pts, radius, length: curve.getLength(), bridges }
 }
-// for the lights only: he lifted the pen before the c, so the sky does too
-export const LIGHTS = [STROKE.slice(0, STROKE.findIndex(p => p[0] === 506) + 1),
-  [[598,300],[584,290],[564,304],[544,340],[536,382],[542,408],[562,414],[590,402], ...STROKE.slice(STROKE.findIndex(p => p[0] === 624))], CROSS]
+// the finale lights the whole stroke and the c's curl, then the crossbar of the A

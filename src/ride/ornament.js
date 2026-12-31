@@ -14,6 +14,12 @@ export function kit3d(art, glint) {
   const gloss = matcap([[0, '#fff'], [.3, '#fff'], [.65, '#b9ac9c'], [1, '#43362f']])
   const metal = matcap([[0, '#fff6d0'], [.2, '#e6c271'], [.6, '#8a6a2c'], [.85, '#4a3413'], [1, '#b8924a']])
   const mat = (o, m = gloss) => new THREE.MeshMatcapMaterial({ matcap: m, side: THREE.DoubleSide, ...o })
+  const room = canvas(256, 256), rg = room.getContext('2d'); rg.fillStyle = '#000'; rg.fillRect(0, 0, 256, 256)
+  const lamp = (x, y, rx, ry, col, a = 0) => { rg.save(); rg.translate(x, y); rg.rotate(a); rg.scale(rx, ry); const q = rg.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, col); q.addColorStop(.55, col); q.addColorStop(1, '#0000'); rg.fillStyle = q; rg.fillRect(-1, -1, 2, 2); rg.restore() }
+  const rim = rg.createRadialGradient(128, 128, 80, 128, 128, 128); rim.addColorStop(0, '#0000'); rim.addColorStop(.85, '#10183a'); rim.addColorStop(1, '#4a5a8c'); rg.fillStyle = rim; rg.fillRect(0, 0, 256, 256)
+  lamp(84, 72, 30, 40, '#fff6e0', -.6); lamp(106, 96, 9, 12, '#ffffff'); lamp(178, 176, 46, 17, '#c9791f', -.7); lamp(188, 92, 7, 20, '#ffd98a', .5); lamp(70, 178, 6, 6, '#ffb455')
+  const sheen = new THREE.MeshMatcapMaterial({ matcap: tx(room), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+  const capGeo = new THREE.CylinderGeometry(.075, .095, .09, 14), loopGeo = new THREE.TorusGeometry(.055, .012, 6, 16)
   const brass = mat({}, metal), wax = mat({ color: '#f2e6c6' }), velvet = mat({ color: '#8e1818' })
   const mesh = (g, m, parent, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); parent.add(o); return o }
 
@@ -55,7 +61,10 @@ export function kit3d(art, glint) {
   return {
     ornament(k, h = .95) { // k: 0..11, as saved by the tree page
       const g = new THREE.Group()
-      if (k === 9) cane(g, h); else if (k === 10) bow(g, h); else mesh(...turned('ornaments_' + (k + 1), h), g)
+      if (k === 9) cane(g, h); else if (k === 10) bow(g, h); else {
+        const [geo, m] = turned('ornaments_' + (k + 1), h); mesh(geo, m, g); mesh(geo, sheen, g)
+        mesh(capGeo, brass, g, 0, h / 2, 0).scale.setScalar(h); mesh(loopGeo, brass, g, 0, h * .6, 0).scale.setScalar(h)
+      }
       if (k < 9 || k === 11) { const s = new THREE.Sprite(glint); s.scale.setScalar(.16 * h); s.position.set(-.13 * h, .06 * h, .42 * h); g.add(s) }
       return g
     },
@@ -78,18 +87,20 @@ export function kit3d(art, glint) {
     },
     // her fairy lights: one wire per string she added, in her colour
     lights(n, cols, R, halo) {
-      const g = new THREE.Group(), PER = 34, wire = new THREE.MeshBasicMaterial({ color: '#1d2a20' }), halos = []
-      const shape = new THREE.LatheGeometry([[.001, -.11], [.05, -.07], [.07, 0], [.045, .06], [.025, .08], [.001, .09]].map(p => V2(...p)), 8)
-      const bm = new THREE.MeshBasicMaterial(), bulbs = new THREE.InstancedMesh(shape, bm, Math.max(1, n * PER)), m = new THREE.Matrix4()
-      bulbs.count = n * PER; bulbs.frustumCulled = false
-      for (let k = 0; k < n; k++) {
-        const at = f => { const y = 1.4 + f * 9.2 - Math.abs(Math.sin(f * 70)) * .12, a = f * 31 + k / n * 6.283; return V(Math.sin(a) * (R(y) * 1.32 + .15), y - .2, Math.cos(a) * (R(y) * 1.32 + .15)) }
-        const curve = new THREE.CatmullRomCurve3(Array.from({ length: 160 }, (_, i) => at(i / 159)))
-        g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 420, .016, 4), wire))
+      const g = new THREE.Group(), PER = 10, wire = new THREE.MeshBasicMaterial({ color: '#1d2a20' }), halos = []
+      const shape = new THREE.LatheGeometry([[.001, -.17], [.07, -.11], [.11, 0], [.075, .09], [.04, .12], [.001, .13]].map(p => V2(...p)), 8)
+      const bm = new THREE.MeshBasicMaterial(), bulbs = new THREE.InstancedMesh(shape, bm, Math.max(1, n * 2 * PER)), m = new THREE.Matrix4()
+      bulbs.count = n * 2 * PER; bulbs.frustumCulled = false
+      // as on her page: each string a drooping swag at the height she saw it, ten bulbs, same colour order; repeated behind
+      for (let k = 0; k < n; k++) for (const side of [0, 1]) {
+        const at = u => { const y = 2.4 + (1060 - (450 + 220 * k + 280 * u * (1 - u))) / 810 * 7.6, a = Math.asin((2 * u - 1) * .995) * (side ? -1 : 1) + side * Math.PI
+          return V(Math.sin(a) * (R(y) * 1.36 + .3), y, Math.cos(a) * (R(y) * 1.36 + .3)) }
+        const curve = new THREE.CatmullRomCurve3(Array.from({ length: 48 }, (_, i) => at(i / 47)))
+        g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 96, .022, 5), wire))
         for (let i = 0; i < PER; i++) {
-          const j = k * PER + i, p = at((i + .5) / PER), col = cols[(i + k) % cols.length]; p.y -= .08
+          const j = (k * 2 + side) * PER + i, p = at(i / 9), col = cols[(i + k) % cols.length]; p.y -= .12
           bulbs.setMatrixAt(j, m.makeTranslation(p.x, p.y, p.z)); bulbs.setColorAt(j, new THREE.Color(col))
-          const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: col, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 })); s.position.copy(p); s.scale.setScalar(.9); g.add(s); halos.push(s)
+          const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: col, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 })); s.position.copy(p); s.scale.setScalar(1); g.add(s); halos.push(s)
         }
       }
       g.add(bulbs)

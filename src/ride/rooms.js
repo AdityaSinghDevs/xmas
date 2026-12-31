@@ -1,5 +1,6 @@
 // the three shop interiors. The painted front parts like toy-theatre doors and there is a real room behind it.
 // Room space: origin at the foot of the doorway, the room runs back along -z. Every step is a tap, or happens by itself.
+import { lost } from '../report'
 import * as THREE from 'three'
 import { canvas, F, sfx, buzz } from '../kit'
 import { ROOMS, LETTER, POSTMARK } from '../content'
@@ -7,7 +8,7 @@ import { ROOMS, LETTER, POSTMARK } from '../content'
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 const ease = v => { v = Math.max(0, Math.min(1, v)); return v * v * v * (v * (v * 6 - 15) + 10) }
 const tx = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t }
-const load = n => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `art/${n}.webp` })
+const load = (n, tries = 3) => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => tries > 1 ? setTimeout(() => load(n, tries - 1).then(ok), 800) : (lost(n), ok(null)); i.src = `art/${n}.webp` }) // a weak connection gets three goes
 const mat = (map, o) => new THREE.MeshBasicMaterial({ map, fog: false, ...o })
 const colour = (color, o) => new THREE.MeshBasicMaterial({ color, fog: false, ...o })
 const cut = (map, o) => mat(map, { transparent: true, alphaTest: .4, side: THREE.DoubleSide, ...o })
@@ -77,17 +78,20 @@ export async function rooms(scene, w) {
     const REST = V(.7, TOP + .22, -4)
     return (step, age, t) => {
       pot.position.copy(REST); pot.rotation.z = 0; stream.visible = false
+      // the fourth step: she lifts her cup, tips it and drinks it down
+      const sip = step >= 4 ? ease(age / .7) * (1 - ease((age - 2.2) / .7)) : 0, drunk = step >= 4 ? ease((age - .6) / 1.5) : 0
+      cups[0].c.position.set(cups[0].x + sip * .22, TOP + sip * .55, -3.55 + sip * .75); cups[0].c.rotation.set(sip * .95, 0, 0)
       cups.forEach((c, i) => {
-        const full = step > i + 1 ? 1 : step === i + 1 ? ease((age - .9) / 1.1) : 0
+        const full = (step > i + 1 ? 1 : step === i + 1 ? ease((age - .9) / 1.1) : 0) * (i ? 1 : 1 - drunk)
         c.cocoa.visible = full > 0; c.cocoa.position.y = .1 + full * .23; c.cocoa.scale.setScalar(.75 + full * .25)
         if (step !== i + 1 || age > 2.8) return
         const go = ease(age / .8) * (1 - ease((age - 2) / .8)), over = V(c.x - .36, TOP + .9, -3.55)
         pot.position.lerp(over, go); pot.rotation.z = -.75 * go
         if (age > .85 && age < 2) { stream.visible = true; const top = pot.position.y - .12, bottom = TOP + c.cocoa.position.y; stream.position.set(c.x - .02, (top + bottom) / 2, -3.55); stream.scale.y = top - bottom }
       })
-      mallows.forEach((m, i) => { const k = step >= 3 ? ease((age - i * .18) / .6) : 0; m.visible = k > 0; const c = cups[i % 2]; m.position.set(c.x + Math.cos(i * 2.4) * .08, TOP + .36 + (1 - k) * 1.1, -3.55 + Math.sin(i * 2.4) * .07); m.rotation.set(i, i * 2, (1 - k) * 3) })
+      mallows.forEach((m, i) => { const k = step >= 4 ? 1 : step >= 3 ? ease((age - i * .18) / .6) : 0; m.visible = (step >= 4 || k > 0) && !(step >= 4 && !(i % 2) && age > .5); const c = cups[i % 2]; m.position.set(c.x + Math.cos(i * 2.4) * .08, TOP + .36 + (1 - k) * 1.1, -3.55 + Math.sin(i * 2.4) * .07); m.rotation.set(i, i * 2, (1 - k) * 3) })
       // steam from each cup; when both are full the two threads draw one heart
-      const join = step >= 3 ? ease((age - .6) / 2.6) : 0
+      const join = step >= 4 ? 1 : step >= 3 ? ease((age - .6) / 2.6) : 0
       puffs.forEach((s, i) => {
         const side = i % 2, c = cups[side], f = (i >> 1) / 27, rise = (f + t * .16) % 1
         const loose = V(c.x + Math.sin(rise * 7 + side * 3) * .07, TOP + .4 + rise * .7, -3.55)
@@ -140,7 +144,7 @@ export async function rooms(scene, w) {
       c.fillStyle = '#a82424'; c.fillRect(cw - 210, 60, 140, 170); c.strokeStyle = '#e8dcbc'; c.lineWidth = 6; c.setLineDash([10, 10]); c.strokeRect(cw - 210, 60, 140, 170); c.setLineDash([]); c.fillStyle = '#e8dcbc'; c.font = `90px ${F.mast}`; c.fillText('1d', cw - 140, 180)
     })
     plane(EW, EH, mat(face, { side: THREE.DoubleSide }), env)
-    const mark = plane(.34, .34, cut(draw(256, 256, c => { c.strokeStyle = c.fillStyle = '#15121acc'; c.lineWidth = 9; for (const r of [116, 92]) { c.beginPath(); c.arc(128, 128, r, 0, 6.3); c.stroke() } c.textAlign = 'center'; c.font = `44px ${F.mast}`; c.fillText(POSTMARK, 128, 142); c.fillText('1896', 128, 190) }), { alphaTest: .1 }), env, .26, .13, .004); mark.visible = false
+    const mark = plane(.34, .34, cut(draw(256, 256, c => { c.strokeStyle = c.fillStyle = '#15121acc'; c.lineWidth = 9; for (const r of [116, 92]) { c.beginPath(); c.arc(128, 128, r, 0, 6.3); c.stroke() } c.textAlign = 'center'; c.font = `44px ${F.mast}`; c.fillText(POSTMARK, 128, 142); c.fillText('1896', 128, 190) }), { alphaTest: .1 }), env, .2, .13, .004); mark.visible = false
     const stamp = new THREE.Group(); g.add(stamp)
     turned([[0, 0], [.14, 0], [.14, .06], [.05, .09], [.035, .2], [.08, .28], [.075, .33], [0, .35]], ['#2a130b', '#5a2e1a', '#c99a6a', '#7a4428', '#2a130b'], stamp)
     const seal = new THREE.Group(); env.add(seal)
@@ -176,15 +180,16 @@ export async function rooms(scene, w) {
       geo.translate(s * fw / 4, fh / 2, 0)
       return mesh(geo, new THREE.MeshBasicMaterial({ map, alphaTest: .5, side: THREE.DoubleSide }), doors, -s * fw / 2, 0, 0)
     })
+    const last = words.sip ? 4 : 3 // the chocolate house has one tap more: she drinks it
     let step = 0, since = 0, now = 0
     const world = v => room.g.localToWorld(v)
     return {
       words, door: world(V(0, 2, 1.8)), seat: world(V(0, 2.5, .15)), aim: world(V(0, 1.72, -3.6)),
-      get step() { return step }, get done() { return step >= 3 }, get age() { return now - since },
+      get step() { return step }, get done() { return step >= last }, get age() { return now - since },
       // one more step of the game (a tap, or nobody has tapped for a while)
       next() {
-        if (step >= 3 || (step && now - since < 1.3)) return false
-        step++; since = now; buzz(step === 3 ? [25, 50, 25] : 20); step === 3 ? sfx.chime() : sfx.crack(); return true
+        if (step >= last || (step && now - since < 1.3)) return false
+        step++; since = now; buzz(step === 3 ? [25, 50, 25] : 20); step === 3 ? sfx.chime() : step > 3 ? sfx.wipe() : sfx.crack(); return true
       },
       // k: 0 in the street, 1 inside
       update(k, t) {

@@ -1,9 +1,16 @@
+import './gate'
+import { film, lens } from './post'
+import { quality, view } from './quality'
+import { CONTROLS } from './content'
 import * as THREE from 'three'
 import '@fontsource/im-fell-english/400.css'
 import '@fontsource/im-fell-english/400-italic.css'
 import '@fontsource/germania-one'
 import '@fontsource/pinyon-script'
 import '@fontsource/anton'
+import '@fontsource/berkshire-swash/400.css'
+import '@fontsource/dancing-script/600.css'
+import '@fontsource/playfair-display/500-italic.css'
 import { BACKS, FLOW, TAB_TITLE } from './content'
 import { F, INK, canvas, paper, text, wrap, RED, sprig, grain, rng, sfx, wake, artVersion } from './kit'
 import { Book } from './book'
@@ -18,12 +25,16 @@ import tree from './pages/tree'
 import dolls from './pages/dolls'
 import { peek, thief } from './pages/robin'
 import { cueSlip } from './slip'
+import { mark, report, watch, crashed } from './report'
 
 document.title = TAB_TITLE
-await Promise.all([`40px ${F.mast}`, `40px ${F.hand}`, `40px ${F.head}`, `40px ${F.body}`, `italic 40px ${F.body}`].map(f => document.fonts.load(f, 'AlicéQ’·')))
+await Promise.all([`40px ${F.mast}`, `40px ${F.hand}`, `40px ${F.head}`, `40px ${F.body}`, `italic 40px ${F.body}`, `40px ${F.note}`, `italic 500 40px ${F.poem}`, `600 40px ${F.letter}`].map(f => document.fonts.load(f, 'AlicéQ’·')))
 
-const renderer = new THREE.WebGLRenderer({ antialias: true })
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; document.body.append(renderer.domElement)
+// the film pass smooths edges itself, so the screen buffer needs none (?nofx draws straight to it)
+const renderer = new THREE.WebGLRenderer({ antialias: new URLSearchParams(location.search).has('nofx'), powerPreference: 'high-performance' })
+const shot = film(renderer)
+if (import.meta.env.DEV) window.__r = renderer
+const pace = quality(renderer); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; document.body.append(renderer.domElement)
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#0b0809')
 const camera = new THREE.PerspectiveCamera(30, 1, .1, 60)
 scene.add(new THREE.AmbientLight('#aeb6e0', 1.15))
@@ -63,7 +74,7 @@ let waited = 0
 pages.forEach((p, i) => {
   if (i < 1 || i > 7) return
   const task = i === 1 ? () => p.done : tasks[i - 2], draw = p.draw.bind(p)
-  Object.defineProperty(p, 'locked', { get: () => !task() && waited < 75, configurable: true })
+  Object.defineProperty(p, 'locked', { get: () => !task() && waited < CONTROLS.book.unlockAfter, configurable: true })
   p.draw = g => {
     draw(g)
     if (i < 2) return
@@ -82,17 +93,28 @@ let ride = null
 const station = pages.at(-1)
 // the leap: dive into the last page, then the town stands up
 station.depart = async () => {
-  const { startRide } = await import('./ride/ride')
-  ride = await startRide(renderer)
+  view.riding = true
+  const arrived = watch(renderer.domElement)
+  try {
+    mark('1 fetching the train')
+    const { startRide } = await import('./ride/ride')
+    mark('2 building the town')
+    const go = await startRide(renderer)
+    mark('7 drawing the first frame')
+    let shown = false
+    ride = ms => { go(ms); if (!shown) { shown = true; arrived() } }
+  } catch (err) { console.error(err); report(String(err?.stack || err).slice(0, 600)) }
 }
-const backs = pages.map((_, i) => { const c = canvas(), g = c.getContext('2d'); paper(g, i ? '#d9caa4' : '#6d2b2b'); if (BACKS[i]) wrap(g, BACKS[i], 512, 760, 760, 108, `96px ${F.hand}`, INK); return tex(c) })
+const backs = pages.map((_, i) => { const c = canvas(), g = c.getContext('2d'); paper(g, i ? '#d9caa4' : '#6d2b2b'); if (BACKS[i]) wrap(g, BACKS[i], 512, 560, 800, 112, `74px ${F.note}`, INK); return tex(c) })
 const fronts = pages.map(p => { p.canvas = canvas(); p.ctx = p.canvas.getContext('2d'); return tex(p.canvas) })
 book = new Book(scene, pages.map((p, i) => ({ front: fronts[i], back: backs[i], stiff: p.stiff })))
 book.i = Math.min(pages.length - 1, +new URLSearchParams(location.search).get('page') || 0)
 if (book.i) pages[0].locked = false
 let on_ = -1, state = ''
+crashed()
+window.__where = () => `book B${book.i + 1} (?page=${book.i})` // for the notes tool (public/notes.js)
 const Q = new URLSearchParams(location.search)
-if (Q.has('ride') || Q.has('finale') || Q.has('tour') || Q.has('shop')) setTimeout(() => station.depart(), 100) // dev: ?tour  ?ride=0.5  ?finale=seconds-after-peak
+if (Q.has('ride') || Q.has('finale') || Q.has('tour') || Q.has('shop') || Q.has('flight') || Q.has('museum') || Q.has('hall') || Q.has('parchments') || Q.has('gather') || Q.has('letter') || sessionStorage.getItem('again')) setTimeout(() => sessionStorage.removeItem('again'), 200), setTimeout(() => station.depart(), 100) // dev: ?tour  ?ride=0.5  ?finale=seconds-after-the-flight  ?tree=seconds-after-peak
 
 function turn(dir) {
   if (book.turning) return
@@ -152,6 +174,7 @@ addEventListener('resize', resize); resize()
 
 let last = performance.now(), seen = -1
 renderer.setAnimationLoop(ms => {
+  pace(ms)
   if (ride) return ride(ms)
   const dt = Math.min((ms - last) / 1000, .05), t = ms / 1000; last = ms; idle += dt
   if (seen !== artVersion) { seen = artVersion; pages.forEach(p => p.dirty = true) }
@@ -170,5 +193,6 @@ renderer.setAnimationLoop(ms => {
   const size = fit(dt)
   slip(t, book.turning ? [] : cueOf(book.i), cam.x, Math.min(size, 1.85))
   camera.position.set(cam.x + mx * .25 + Math.sin(t * .27) * .015, LOOK - cam.d * .13 - my * .25, cam.d); camera.lookAt(cam.x, LOOK, 0)
-  renderer.render(scene, camera)
+  lens.focus = camera.position.z; lens.dof = .6; lens.fog = 0; lens.subject = null; lens.dolls = []; lens.move = .25; lens.dolly = 0
+  shot(scene, camera, candle.position, null, .25) // faint in the book, so the slip stays crisp
 })

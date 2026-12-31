@@ -20,7 +20,7 @@ export function cueSlip(scene) {
     g.fill()
   }
   const lines = (s, size) => {
-    g.font = `${size}px ${F.mast}`; const out = ['']
+    g.font = `${size}px ${F.note}`; const out = ['']
     for (const w of s.split(' ')) { const t = (out.at(-1) + ' ' + w).trim(); if (g.measureText(t).width > 880 && out.at(-1)) out.push(w); else out[out.length - 1] = t }
     return out
   }
@@ -32,8 +32,8 @@ export function cueSlip(scene) {
     let size = 88, l = lines(main, size)
     while (l.length > (sub ? 1 : 2) && size > 52) l = lines(main, size -= 6)
     const mid = sub ? 145 : 166
-    l.forEach((s, i) => text(g, s, 512, mid + size * .32 + (i - (l.length - 1) / 2) * size * .94, `${size}px ${F.mast}`, INK, 'center', 890))
-    if (sub) text(g, sub, 512, 236, `italic 42px ${F.body}`, INK, 'center', 880)
+    l.forEach((s, i) => text(g, s, 512, mid + size * .32 + (i - (l.length - 1) / 2) * size * .94, `${size}px ${F.note}`, INK, 'center', 890))
+    if (sub) text(g, sub, 512, 236, `50px ${F.note}`, INK, 'center', 880)
     g.fillStyle = '#0006'; g.beginPath(); g.arc(516, 56, 22, 0, 6.3); g.fill()
     const q = g.createRadialGradient(504, 40, 3, 512, 48, 24); q.addColorStop(0, '#ffe9a8'); q.addColorStop(1, '#7a5a1e'); g.fillStyle = q; g.beginPath(); g.arc(512, 48, 22, 0, 6.3); g.fill()
     map.needsUpdate = true

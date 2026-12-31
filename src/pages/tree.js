@@ -1,3 +1,4 @@
+import { CONTROLS } from '../content'
 import { TREE as C } from '../content'
 import { W, H, F, canvas, text, grain, rng, art, foil, sfx, buzz } from '../kit'
 const PAL = [['255,196,80', '255,90,70', '255,240,200'], ['255,205,90'], ['120,190,255', '225,240,255'], ['255,120,170', '255,200,220'], ['255,70,60', '80,220,120', '90,150,255', '255,210,70']]
@@ -126,7 +127,7 @@ export default function tree() {
       g.restore(); truck(g, 512, t)
     },
     get done() { return !!gone() },
-    get cue() { return gone() ? C.turn : sent ? '' : [items.length ? (items.length < 5 ? C.more : C.ready) : C.prompt, C.hint] },
+    get cue() { return gone() ? C.turn : sent ? '' : [items.length ? (items.length < CONTROLS.book.decorations ? C.more : C.ready) : C.prompt, C.hint] },
     tick() { if (++skip % 2 === 0) this.dirty = true },
     draw(g) {
       if (back && !ride()) { back = 0; sent = 0; save(); sfx.chime() }
@@ -161,7 +162,7 @@ export default function tree() {
         PAL[hue].forEach((c, i, p) => { g.fillStyle = `rgb(${c})`; g.fillRect(302 + i * 180 / p.length, 1402, 180 / p.length, 8) })
       }
       if (gone()) slip(g, t - sent - 4.5); else slapped = 0
-      if (!sent && items.length >= 5) button(g, 512, 1470, 640, C.stamp, true)
+      if (!sent && items.length >= CONTROLS.book.decorations) button(g, 512, 1470, 640, C.stamp, true)
       if (held) piece(g, held.k, held.x, held.y - 40, held.k === STAR ? 180 : 150, Math.sin(t * 9) * .12)
     },
     down(x, y) {
@@ -171,7 +172,7 @@ export default function tree() {
       if (at(152, 1380, 225)) { lamps = (lamps + 1) % 4; save(); sfx.chime(); buzz(14); return true }
       if (at(392, 1380, 225)) { hue = lamps ? (hue + 1) % PAL.length : hue; lamps ||= 1; save(); sfx.chime(); buzz(14); return true }
       if (at(632, 1380, 225) || at(872, 1380, 225)) { snow = x < 752 ? 1 : 0; save(); sfx.wipe(); buzz(14); return true }
-      if (items.length >= 5 && at(512, 1470, 640)) { sent = t; save(); sfx.crack(); sfx.chime(); buzz([30, 40, 60]); return true }
+      if (items.length >= CONTROLS.book.decorations && at(512, 1470, 640)) { sent = t; save(); sfx.crack(); sfx.chime(); buzz([30, 40, 60]); return true }
       let k = -1
       for (let i = items.length - 1; i >= 0; i--) { const [a, b] = toXY(items[i]); if (Math.hypot(x - a, y - b) < 70) { k = items.splice(i, 1)[0].k; break } }
       if (k < 0 && y > 1120 && y < 1290) for (let i = 0; i < N; i++) if (Math.abs(x - belt(i, t)) < GAP / 2 && (BELT[i] !== STAR || starFree())) { k = BELT[i]; break }
