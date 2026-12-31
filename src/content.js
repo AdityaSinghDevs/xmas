@@ -280,10 +280,16 @@ export const AFTER = {
   again: 'ride the train again',
 }
 
-export const PARADISE = 'Baby, you’re my paradise.' // last line of the ending; a heart leaves the tree and settles beside it
-// small poem under the ending (voice-note promise). '' or [] leaves any of these out
-export const FOREVER = ['Wherever I am, however far the days have carried me,', 'open this little sky, and my voice will be here,', 'waiting for you like a lantern left on in the dark.']
-export const SAVE_GUIDE = 'Keep a little piece of this sky with you' // soft line above the two save buttons (appears after the poem)
+export const PARADISE = 'Baby, wherever the world takes me, you will always be my home.'
+
+// The little promise beneath the ending
+export const FOREVER = [
+  'And when the years grow long, or the days forget their light,',
+  'come back to this little town, where winter keeps our world awake,',
+  'and know that even from far away, some part of me is always here with you.'
+]
+
+export const SAVE_GUIDE = 'Keep this little world for the days you need a little light'
 
 // The gold glitter of the robin's flight. Change a number, rebuild, look.
 export const GLITTER = {
