@@ -71,10 +71,17 @@ function door() {
 
     let ac, last
   el.addEventListener('pointerdown', () => { ac ||= new AudioContext(); ac.resume() })
+    let echo
   function click() {
+    if (!echo) {
+      echo = ac.createDelay()
+      const back = ac.createGain()
+      echo.delayTime.value = .22; back.gain.value = .35
+      echo.connect(back).connect(echo); echo.connect(ac.destination)
+    }
     const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime
     o.frequency.value = 1800; g.gain.setValueAtTime(.08, t); g.gain.exponentialRampToValueAtTime(.001, t + .04)
-    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .05)
+    o.connect(g); g.connect(ac.destination); g.connect(echo); o.start(t); o.stop(t + .05)
   }
   function tick() {
     const d = new Date()
