@@ -68,8 +68,17 @@ function door() {
   const at = new Date(Q.get('gate') && import.meta.env.DEV ? Date.now() + 1000 * Q.get('gate') : GATE.at).getTime()
   let open = false, done = false
   const two = n => String(n).padStart(2, '0')
+
+    let ac, last
+  el.addEventListener('pointerdown', () => { ac ||= new AudioContext(); ac.resume() })
+  function click() {
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime
+    o.frequency.value = 1800; g.gain.setValueAtTime(.08, t); g.gain.exponentialRampToValueAtTime(.001, t + .04)
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .05)
+  }
   function tick() {
     const d = new Date()
+    if (ac?.state === 'running' && d.getSeconds() !== last) { last = d.getSeconds(); click() }
     set(h, two(d.getHours() % 12 || 12)); set(m, two(d.getMinutes())); set(s, two(d.getSeconds()))
     ap.textContent = d.getHours() < 12 ? 'am' : 'pm'
     el.querySelector('.date').innerHTML = `${d.toLocaleString('en', { month: 'short' })}<br>${d.getDate()}`
