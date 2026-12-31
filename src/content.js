@@ -6,10 +6,10 @@ export const NAME = 'Alice'
 // caption: your words under that picture (a long one wraps onto two lines).
 export const GALLERY = [
   { photo: 'photos/2.webp', size: 1   , caption: 'My sweet lil angel' },
-  { photo: 'photos/3.webp', size: 1   , caption: 'You and your Sarpanch' },
+  { photo: 'photos/3.webp', size: 1   , caption: 'You and your Sarpanch hihi' },
   { photo: 'photos/4.webp', size: 1.35, caption: 'My favourite one together' },
   { photo: 'photos/5.webp', size: 1   , caption: 'And how can we ever forget this one' },
-  { photo: 'photos/6.webp', size: 1   , caption: 'Just Me and You and Metros (also when the steamy stuff from that day shhh)' },
+  { photo: 'photos/6.webp', size: 1   , caption: 'Just Me and You and Metros (also the steamy stuff from that day shhh)' },
   { photo: 'photos/10.webp', size: 1   , caption: 'Is there anybody cuter than this woman out there?' },
   { photo: 'photos/7.webp', size: 1   , caption: 'Two Bhondus in one frame (ik you love this one)' },
   { photo: 'photos/11.webp', size: 1   , caption: 'I love when this gorgeous woman smiles' },
@@ -151,7 +151,7 @@ export const CONTROLS = {
   },
 }
 
-export const RIDE = { lift: 'tap, and let him light the way', hush: 'hush… something is about to happen. tap', stay: 'tap to stay with a picture', walkOn: 'tap to walk on', punch: 'tap your ticket to punch it', whistle: "now pull the whistle baby, Let's go", go: 'Hold on.', lantern: 'someone with a lantern is just ahead', stoke: 'press and hold to go faster', needle: 'tap to play the gramophone', door: 'tap the door to go in', plug: 'tap to plug in their lights', on: 'let’s go back to the ride, then', arrive: 'The line ends here love. The rest is the robin’s way.', lamps: 'tap to put out the lamps' }
+export const RIDE = { lift: 'tap, and let him light the way', hush: 'hush… something is about to happen. tap', stay: 'tap to stay with a picture', walkOn: 'tap to walk on', punch: 'tap your ticket to punch it', whistle: "now pull the whistle baby, Let's go", go: 'Hold on.', lantern: 'someone with a lantern is just ahead', stoke: 'press and hold to go faster', needle: 'tap to play the gramophone', door: 'tap the door to go in', plug: 'tap to plug in their lights', on: 'let’s go back to the ride, then', arrive: 'The line ends here love. The rest is the robin’s way.', lamps: 'tap to let him light the way and sit back now baby' }
 // the tour runs on the song (seconds into war-is-over.mp3). Loudness is flat from 0:40 to 3:00: set `peak` by ear.
 export const SONG = { depart: 8, peak: 273.3 /* 1:00 into the second play */, bar: 2.461, loopBars: 4, surge: 273.3 /* the boughs start on this beat: move by ear */, lead: 7 /* her tap in the hush fades to this many seconds before it */, fade: 4 /* seconds that slow fade takes */, wait: 12 /* seconds of "tap" before the tree starts by itself */ }
 export const FINALE = {
@@ -163,7 +163,7 @@ export const FINALE = {
   fetch: 'They’ve gone to fetch something.', bring: 'They’ve brought you something.',
   tap: 'go on. touch it.',
   wait: ['Shh… your tree is holding its breath.', 'There’s something inside it. Only you can wake it.'], // the build-up before she is asked to touch
-  windows: 'The town can see it now.', shops: 'Everything you found comes with you.', climb: 'Higher.', made: 'Aaand… do you know what all this made?', through: 'You already came through it.', name: 'A whole town, made just for you.', hold: 'press and hold to stay',
+  windows: 'The town can see it now.', shops: 'Everything you found comes with you.', climb: 'Higher.', made: 'Annnd… do you know what all this made?', through: 'You already came through it.', name: 'A whole town, made just for you.', hold: 'press and hold to stay',
   // THE PARCHMENTS: put your own words here. Twelve are picked at random each time; the first is always one of them
   // ({wish} is the wish she tied on). Keep each one short: she has about two seconds.
   notes: [
@@ -171,7 +171,7 @@ export const FINALE = {
     'You know I love when you put your hands on my face, my hair, pull my cheeks and just tell me how much loved I am hihi',
     'I love you more than anything in this entire world babyy',
     'Just you, me and my “Kyaa huaa” against the world',
-    'One forehead kiss. from you. to me. anytime',
+    'One forehead kiss. from you. to me. anytime.',
     'My baby, my princess, my jaan, my jaanu, my kuchupuchu, my sweetheart, my cutu, my sweetu, my alsu, my lil bunny',
     'May this year be the happiest one for you jaan',
     'this entire town it belongs just to you',
@@ -255,8 +255,8 @@ export const ENVELOPE = {
     'So, my baby, here is your tree, with every light on it. Here are so many tiny people who were just waiting for you and love you and want to see you happy, and a whole town I built just for you. It will always be here, waiting for you, reminding you that you are so loved, adored and cherished by so many digital people hehe, but a real me.',
     'I hope 2027 brings your wishes home baby. May you laugh till your belly hurts and smile till your cheeks do. May you be loved till your heart is full. Do the things you’ve always wanted, take the leaps you couldn’t before, and get yourself lovely things.',
     'Most of all, I hope this year is kinder to you. May it, and every year after, bring all you could ever want, even what you never told me. May you bloom, succeed, and feel whole in your own life.',
-    'And I hope I get to make you the happiest girl there is, happy to be loved by none other than me.',
-    'Merry Christmas, jaanu, and a happy new year. Here’s to new beginnings. Keep smiling the way you did all through this journey. As for my wishes… they’re on a tree somewhere, haha.',
+    'I hope I could make you fall in love with christmas once again, And I hope I get to make you the happiest girl there is, happy to be loved by none other than me.',
+    'Merry Christmas, jaanu, and a happy new year. Here’s to new beginnings. Keep smiling the way you did all through this journey. As for my wishes… they’re on some tree somewhere, haha.',
     'And ofc you know this little moment playing here on left from this Christmas hihi.',
     '— Your Aadi ♡',
   ],
@@ -311,7 +311,7 @@ export const GATE = {
   on: true, // false: no clock page at all, the site opens straight on the scrapbook
   at: '2027-01-01T00:15:00',
   lines: ['I started making this before Christmas.', 'I got a little late.', 'But a new year is here, and I wanted you to start it with a smile.'],
-  locked: 'This will open at Jan 1, 2027 12:15',
+  locked: 'This will open at Jan 1, 2027 12:15 AM',
   open: 'It’s time. Tap the clock.',
 }
 
@@ -331,7 +331,7 @@ export const CAMERA = {
     { src: 'camera/street.webp', caption: 'Ik You hate this babe, and Yk I love this one' }, // on the street, denim jacket
     { src: 'camera/orange_wall.webp', caption: 'KuchuPuchu mera' }, // by the orange wall
     { src: 'camera/garden.webp', caption: 'My pretty lil angel' }, // on the grass
-    { src: 'camera/arches.webp', caption: 'Will put this in a locket, and take it on wars with it.' }, // under the arches
+    { src: 'camera/arches.webp', caption: 'Will put this in a locket, and take it on wars with me.' }, // under the arches
     { src: 'camera/mirror.webp', caption: 'My Precious lil hottiee' }, // the mirror selfie
     { src: 'camera/red_top.webp', caption: 'Oh, To hold you like this baby' }, // red top, checked skirt
     { src: 'camera/shoes.webp', caption: 'Me and my hottie hihi' }, // boots, close up
