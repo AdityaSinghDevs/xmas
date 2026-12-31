@@ -256,7 +256,7 @@ export async function startRide(renderer) {
     const c = canvas(1080, CARD_H), g = c.getContext('2d')
     // the scene first, straight away, while the picture is still there to copy
     paint(g, renderer.domElement)
-    card().then(top => { g.drawImage(top, 0, 0); c.toBlob(async b => { const file = new File([b], 'for-alice.png', { type: 'image/png' }); try { if (navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file] }) } catch (e) { if (e.name === 'AbortError') return } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = file.name; a.click() }) })
+        card().then(top => { g.drawImage(top, 0, 0); c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'for-alice.png'; a.click() }) })
   }
   // the ground of the keepsake: dark card, the scene in its window. Saved picture and GIF share it.
   function paint(g, src) {

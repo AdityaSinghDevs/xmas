@@ -17,9 +17,7 @@ const CSS = `.af{position:fixed;inset:0;z-index:20;pointer-events:none;overflow:
 export const CARD_H = 2384 // saved picture and GIF, 1080 wide: the scene, the final lines, his letter, the names
 export function afterwards({ picture, card, paint }) {
   let root, gif = null, ready = null, tick = 0
-  const hand = async (blob, name) => {
-    const file = new File([blob], name, { type: blob.type })
-    try { if (navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file] }) } catch (e) { if (e.name === 'AbortError') return }
+    const hand = (blob, name) => {
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click()
   }
   function start() {

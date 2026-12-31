@@ -8,7 +8,9 @@ const Q = new URLSearchParams(location.search)
 // The flag is used once, so the next visit or reload shows the door again.
 let through = false
 try { through = !!sessionStorage.getItem('through'); sessionStorage.removeItem('through') } catch {}
-const skip = !GATE.on || through || sessionStorage.getItem('again') || (import.meta.env.DEV && ['page', 'ride', 'finale', 'letter', 'tour', 'shop', 'flight', 'museum', 'hall', 'parchments', 'gather', 'tree'].some(k => Q.has(k)))
+let again = false
+try { again = !!sessionStorage.getItem('again') } catch {}
+const skip = !GATE.on || through || again || (import.meta.env.DEV && ['page', 'ride', 'finale', 'letter', 'tour', 'shop', 'flight', 'museum', 'hall', 'parchments', 'gather', 'tree'].some(k => Q.has(k)))
 if (!skip) door()
 
 function door() {
