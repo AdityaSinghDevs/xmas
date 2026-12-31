@@ -33,8 +33,8 @@ export const FLOW = {
   errands: ['tree', 'wish', 'send-off', 'match', 'wrap up', 'cocoa'],
   next: ['Wish tied. Turn the page and see your tree off →', 'It’s gone ahead, with no light. Find it a match →', 'Match in pocket. It’s freezing: dress warm →', 'Warm enough. One thing for the road →', 'Someone laughed at the cocoa. Sounded familiar. Now go after your tree →'],
 }
-export const WISH = { title: 'Tie a Wish', prompt: 'a wish for yourself, for the new year', own: 'write it here', done: 'it travels with your tree, to Aditya' }
-export const WINDOW = { title: 'See It Off', prompt: 'your tree is leaving. wipe the glass', message: 'There it goes.', after: 'your tree and your wish, on the way.', plain: 'it left a while ago.' }
+export const WISH = { title: 'Tie a Wish', prompt: 'a wish for yourself, for the new year', own: 'write it here', done: 'it travels with your tree' }
+export const WINDOW = { title: 'See It Off', prompt: 'your tree is leaving. wipe the glass', message: 'See, There it goes.', after: 'your tree and your wish, on the way.', plain: 'it left a while ago.' }
 export const DOORS = { title: 'Find the Match', prompt: 'your tree left with no light. a match is hiding behind one door', stamp: 'MATCHES', items: [
   'A button. Nobody knows whose.', 'One hug, payable in person. No expiry.', 'Your laugh. Still my favourite sound.',
   'A blank map. No peeking yet.', 'One film night. You pick. Even that one.'], match: 'THE MATCH! Keep it safe.' }
@@ -43,7 +43,7 @@ export const TICKET = { line: 'THE PAPER LINE', admit: 'ADMIT ONE', date: '31 ·
 export const BACKS = ["", "Overnight the square went dark. No tree, no Christmas. The town asked for one person.", "A tree needs a wish to carry. Give it yours.", "It can’t wait here. It’s off to the square by road. Wave it off.", "It left with no light. Someone hid a match behind these doors.", "You’re going after it. The night is cold, and you’re not going alone.", "It’s a long ride. Take something warm.", "One ticket, one train. Don’t let go of it.", ""] // left page beside the next one (laptop only)
 export const TREE = { title: 'The Workshop', prompt: 'the square is empty. make its tree', more: 'a little more…', ready: 'send it when it feels right', stamp: 'SEND IT TO THE SQUARE', gone: 'Off it goes', turn: 'now turn the page →', colour: 'COLOUR', hint: 'tap Lights again for more strings · Colour changes them', lights: 'LIGHTS', snowy: 'SNOW', clear: 'NO SNOW' }
 export const DOLLS = { title: 'Wrap Up Warm', prompt: { her: 'it’s freezing. wrap up, then tap him', him: 'he’s not letting you go alone. dress him' }, hint: 'tap to change', smile: 'oh. he likes it.' }
-export const ROBIN = { taunt: ['He has your ticket. Tap him.', 'Hey. That’s yours.', 'Quick little thing.', 'One more. You’ve got it.'], caught: 'Got him. Ticket safe.' }
+export const ROBIN = { taunt: ['He has your ticket. Tap him.', 'This little thing!.', 'Give it back birdyy.', 'Okay last time. You’ve got it.'], caught: 'Finally! Got him. Ticket safe.' }
 
 // leap, ride and finale
 // ================================================================================================
@@ -151,7 +151,7 @@ export const CONTROLS = {
   },
 }
 
-export const RIDE = { lift: 'tap, and let him light the way', hush: 'hush… something is about to happen. tap', stay: 'tap to stay with a picture', walkOn: 'tap to walk on', punch: 'tap your ticket to punch it', whistle: 'now pull the whistle', go: 'Hold on.', lantern: 'someone with a lantern is just ahead', stoke: 'press and hold to go faster', needle: 'tap to start the music', door: 'tap the door to go in', plug: 'tap to plug in their lights', on: 'let’s go back to the ride, then', arrive: 'The line ends. The rest is the robin’s way.', lamps: 'tap to put out the lamps' }
+export const RIDE = { lift: 'tap, and let him light the way', hush: 'hush… something is about to happen. tap', stay: 'tap to stay with a picture', walkOn: 'tap to walk on', punch: 'tap your ticket to punch it', whistle: "now pull the whistle baby, Let's go", go: 'Hold on.', lantern: 'someone with a lantern is just ahead', stoke: 'press and hold to go faster', needle: 'tap to play the gramophone', door: 'tap the door to go in', plug: 'tap to plug in their lights', on: 'let’s go back to the ride, then', arrive: 'The line ends here love. The rest is the robin’s way.', lamps: 'tap to put out the lamps' }
 // the tour runs on the song (seconds into war-is-over.mp3). Loudness is flat from 0:40 to 3:00: set `peak` by ear.
 export const SONG = { depart: 8, peak: 273.3 /* 1:00 into the second play */, bar: 2.461, loopBars: 4, surge: 273.3 /* the boughs start on this beat: move by ear */, lead: 7 /* her tap in the hush fades to this many seconds before it */, fade: 4 /* seconds that slow fade takes */, wait: 12 /* seconds of "tap" before the tree starts by itself */ }
 export const FINALE = {
@@ -244,7 +244,7 @@ export const ENVELOPE = {
   finally: 'And Finally…',
   late: 'I made it for Christmas. It reached you with the new year...So',
   midnight: 'Happy New Year, jaanu.',
-  reminder: '[Aditya: write what will remind her of this scene at Christmas]', // dev server only, never on the live site
+  // reminder: '[Aditya: write what will remind her of this scene at Christmas]', // dev server only, never on the live site
   letter: [
     'My dearest Alice,',
     'My baby, honestly, I didn’t think I’d get to see you this Christmas. But I did, and it was so, so good. I was so happy, and I hope you were too, hihi.',
@@ -258,7 +258,7 @@ export const ENVELOPE = {
     'And I hope I get to make you the happiest girl there is, happy to be loved by none other than me.',
     'Merry Christmas, jaanu, and a happy new year. Here’s to new beginnings. Keep smiling the way you did all through this journey. As for my wishes… they’re on a tree somewhere, haha.',
     'And ofc you know this little moment playing here on left from this Christmas hihi.',
-    '— Your Aadi',
+    '— Your Aadi ♡',
   ],
 }
 
@@ -272,7 +272,7 @@ export function letterSides({ letter, front } = ENVELOPE) {
 // S9: after the letter. THE FINAL LINES: they write themselves one below the other and stay, on screen, in the
 // saved picture and in the GIF. Change any words here. notes: as many lines as you like (keep each short).
 export const AFTER = {
-  notes: ['117 languages in this flower,', 'but all I wanna say is', 'I love you, my lil Alice.'],
+  notes: ['So many lights in this town, in this tree but..','My light will forever be you', 'I love you, my lil Alice.'],
   picture: 'keep this picture',
   gif: 'keep it moving (GIF)',
   making: 'making your GIF…',
@@ -328,9 +328,9 @@ export const CAMERA = {
     { src: 'camera/arches.webp', caption: 'Will put this in a locket, and take it on wars with it.' }, // under the arches
     { src: 'camera/mirror.webp', caption: 'My Precious lil hottiee' }, // the mirror selfie
     { src: 'camera/red_top.webp', caption: 'Oh, To hold you like this baby' }, // red top, checked skirt
-    { src: 'camera/shoes.webp', caption: '' }, // boots, close up
+    { src: 'camera/shoes.webp', caption: 'Me and my hottie hihi' }, // boots, close up
     { src: 'camera/sneakers.webp', caption: 'You know jaanu, I love when you just put your legs on mine' }, // knees and sneakers
     { src: 'camera/car.webp', caption: 'Muahhh, Muahhh, Muahhh!!' }, // in the car
-    { src: 'camera/letter.webp', caption: "Well, can't forget my first Love letter, Can you?" }, // the letter and photo strip
+    { src: 'camera/letter.webp', caption: "Well, I can't forget my first Love letter, Can you?" }, // the letter and photo strip
   ],
 }
